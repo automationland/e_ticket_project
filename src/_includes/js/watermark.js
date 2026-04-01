@@ -410,49 +410,33 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
 
 // download section
 downloadButton.addEventListener("click", function () {
-  if (!editable) {
-    return alert("[0] Lỗi Download ảnh");
+  if (!editable)
+    return alert(
+      "[0] Lỗi tải hình ảnh",
+    );
+  else {
+    textWrapper.classList.remove("outline");
+    rotateButton.classList.add("hidden");
+    html2canvas(canvasElement, {
+      allowTaint: true,
+      scrollX: -window.scrollX,
+      scrollY: -window.scrollY,
+      windowWidth: document.documentElement.offsetWidth,
+      windowHeight: document.documentElement.offsetHeight,
+    }).then(function (canvas) {
+      var anchorTag = document.createElement("a");
+      document.body.appendChild(anchorTag);
+      anchorTag.download = `${fileName.replace(/\.[^/.]+$/, "")}-watermark.png`;
+      anchorTag.href = canvas.toDataURL();
+      anchorTag.target = "_blank";
+      anchorTag.click();
+    });
+    textWrapper.classList.add("outline");
+    rotateButton.classList.remove("hidden");
+    if (typeof umami !== "undefined") {
+      umami.track("watermark-download-button");
+    }
   }
-
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-
-  const img = imageElement;
-
-  // set đúng size ảnh gốc
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
-
-  // vẽ ảnh gốc
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-  // watermark image
-  if (watermarkImg.src) {
-    const rect = watermarkImg.getBoundingClientRect();
-    const parentRect = canvasElement.getBoundingClientRect();
-
-    const scaleX = canvas.width / parentRect.width;
-    const scaleY = canvas.height / parentRect.height;
-
-    const x = (rect.left - parentRect.left) * scaleX;
-    const y = (rect.top - parentRect.top) * scaleY;
-    const w = rect.width * scaleX;
-    const h = rect.height * scaleY;
-
-    ctx.drawImage(watermarkImg, x, y, w, h);
-  }
-
-  // text watermark
-  if (text.innerText) {
-    ctx.font = "40px Times New Roman";
-    ctx.fillStyle = "rgba(0,0,0,0.5)";
-    ctx.fillText(text.innerText, 50, 50); // (bạn có thể map vị trí sau)
-  }
-  // download
-  const link = document.createElement("a");
-  link.download = "watermark.png";
-  link.href = canvas.toDataURL("image/png");
-  link.click();
 });
 
 // draggable text event listener
@@ -495,7 +479,7 @@ function validateImage() {
     if (event.target.value.length == 0) {
       return false;
     } else {
-      alert("Format gambar yang Anda masukan salah");
+      alert("Định dạng hình ảnh bạn đã nhập không chính xác");
       return false;
     }
   } else {
@@ -529,7 +513,7 @@ function dropHandler(ev) {
           reader.readAsDataURL(file);
           dropBox.classList.add("hidden");
         } else {
-          alert("Format gambar yang Anda masukan salah");
+          alert("Định dạng hình ảnh bạn đã nhập không chính xác");
         }
       }
     }
@@ -1073,7 +1057,7 @@ function savePrevInput(
 
 automaticWm.addEventListener("input", function () {
   if (!editable && automaticWm.checked == true) {
-    alert("Gambar belum ditambahkan, silakan tambah gambar terlebih dahulu");
+    alert("Hình ảnh chưa được thêm vào, vui lòng thêm hình ảnh trước");
     automaticWm.checked = false;
   }
   if (inputWatermark.value == "") {
@@ -1245,8 +1229,8 @@ img.onload = function () {
   imageElement.src = img.src;
 
   // set size thật của canvas
-  canvasElement.style.width = img.naturalWidth + "px";
-  canvasElement.style.height = img.naturalHeight + "px";
+  // canvasElement.style.width = img.naturalWidth + "px";
+  // canvasElement.style.height = img.naturalHeight + "px";
 };
 
 //progress bar
