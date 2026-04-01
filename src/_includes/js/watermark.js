@@ -1418,7 +1418,7 @@ async function processImages() {
   const workers = Array.from({ length: CONCURRENCY }, () => worker());
   await Promise.all(workers);
 
-  progressText.innerText = "✅ Hoàn thành!";
+  progressText.innerText = "Hoàn thành!";
   setTimeout(() => {
     progressWrapper.style.display = "none";
   }, 1500);
