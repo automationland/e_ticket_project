@@ -51,6 +51,12 @@ let currentIndex = 0;
 const CLIENT_ID = "958588556695-jqvdsjo4qm7dqi1im5ptq8loosiu3h50.apps.googleusercontent.com";
 const API_KEY = "AIzaSyDcAF2RDDMEIPL7wW-hQBJ-Vm3vGaseZL8";
 const APP_ID = "958588556695"; // optional
+
+let mergeMode;
+
+window.addEventListener("DOMContentLoaded", () => {
+  mergeMode = document.getElementById("merge-mode");
+});
 const progressWrapper = document.getElementById("progress-wrapper");
 const progressBar = document.getElementById("progress-bar");
 const progressText = document.getElementById("progress-text");
@@ -757,6 +763,8 @@ async function processImages() {
     alert("Chưa chọn folder đích!");
     return;
   }
+  // console.log("MODE:", mergeMode);
+  // console.log("VALUE:", mergeMode?.value);
   if (watermarkImg.src && !watermarkImg.complete) {
   await new Promise(res => {
     watermarkImg.onload = res;
@@ -778,18 +786,54 @@ async function processImages() {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
 
-      canvas.width = img.width;
-      canvas.height = img.height;
+      const mode = mergeMode.value;
 
-      ctx.drawImage(img, 0, 0);
-
-      // watermark
+      // load watermark
+      let wm = null;
       if (watermarkImg.src) {
-          const wm = new Image();
-          wm.src = watermarkImg.src;
+        wm = new Image();
+        wm.src = watermarkImg.src;
+        await new Promise(res => (wm.onload = res));
+      }
 
-          await new Promise(res => (wm.onload = res));
+      if (mode === "horizontal" && wm) {
+        //GHÉP NGANG
+        console.log("horizontal");
+        const rect = watermarkImg.getBoundingClientRect();
+        const wmWidth = rect.width;
+        const wmHeight = rect.height;
 
+        // scale theo ảnh gốc
+        const scale = img.width / imageElement.width;
+        const realWmWidth = wmWidth * scale;
+        const realWmHeight = wmHeight * scale;
+        canvas.width = img.width + realWmWidth;
+        canvas.height = Math.max(img.height, realWmHeight);
+
+        // vẽ ảnh gốc
+        ctx.drawImage(img, 0, 0);
+        ctx.drawImage(wm, img.width, 0, realWmWidth, realWmHeight);
+
+      } else if (mode === "vertical" && wm) {
+        //GHÉP DỌC
+        console.log("vertical");
+        canvas.width = Math.max(img.width, wm.width);
+        canvas.height = img.height + wm.height;
+
+        ctx.drawImage(img, 0, 0);
+
+        // căn giữa watermark theo chiều ngang
+        const x = (canvas.width - wm.width) / 2;
+        ctx.drawImage(wm, x, img.height);
+
+      } else {
+        console.log("normal");
+        canvas.width = img.width;
+        canvas.height = img.height;
+
+        ctx.drawImage(img, 0, 0);
+
+        if (watermarkImg.src) {
           const rect = watermarkImg.getBoundingClientRect();
           const parentRect = canvasElement.getBoundingClientRect();
 
@@ -813,6 +857,7 @@ async function processImages() {
 
           ctx.restore();
         }
+      }
       console.log(watermarkImg.complete, watermarkImg.naturalWidth);
       const blobOut = await new Promise(res =>
         canvas.toBlob(res, "image/png")
@@ -1248,7 +1293,8 @@ async function processImages() {
     alert("Chưa chọn folder đích!");
     return;
   }
-
+  //console.log("MODE:", mergeMode);
+  //console.log("VALUE:", mergeMode?.value);
   const total = driveImages.length;
   let count = 0;
 
@@ -1277,46 +1323,71 @@ async function processImages() {
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
 
-        canvas.width = img.width;
-        canvas.height = img.height;
+        const mode = mergeMode?.value || "normal";
 
-        ctx.drawImage(img, 0, 0);
+        const rect = watermarkImg.getBoundingClientRect();
+        const scale = img.width / output.offsetWidth;
 
-        if (watermarkImg.src) {
-          const wm = new Image();
-          wm.src = watermarkImg.src;
-          await new Promise(res => (wm.onload = res));
+        const wmWidth = rect.width * scale;
+        const wmHeight = rect.height * scale;
 
-          const rect = watermarkImg.getBoundingClientRect();
-          const parentRect = output.getBoundingClientRect();
+        if (mode === "horizontal" && watermarkImg.src) {
+          console.log("GHÉP NGANG");
 
-          const scaleX = canvas.width / output.offsetWidth;
-          const scaleY = canvas.height / output.offsetHeight;
+          canvas.width = img.width + wmWidth;
+          canvas.height = Math.max(img.height, wmHeight);
 
-          const x = rect.left - parentRect.left;
-          const y = rect.top - parentRect.top;
-          const w = rect.width;
-          const h = rect.height;
+          ctx.drawImage(img, 0, 0);
+          ctx.drawImage(watermarkImg, img.width, 0, wmWidth, wmHeight);
 
-          ctx.save();
-          ctx.globalAlpha = inputOpacity.value / 100;
+        } else if (mode === "vertical" && watermarkImg.src) {
+          console.log("GHÉP DỌC");
 
-          ctx.translate(
-            (x + w / 2) * scaleX,
-            (y + h / 2) * scaleY
-          );
+          canvas.width = Math.max(img.width, wmWidth);
+          canvas.height = img.height + wmHeight;
 
-          ctx.rotate((inputRotate.value * Math.PI) / 180);
+          ctx.drawImage(img, 0, 0);
+          ctx.drawImage(watermarkImg, 0, img.height, wmWidth, wmHeight);
 
-          ctx.drawImage(
-            wm,
-            (-w / 2) * scaleX,
-            (-h / 2) * scaleY,
-            w * scaleX,
-            h * scaleY
-          );
+        } else {
+          console.log("NORMAL");
 
-          ctx.restore();
+          canvas.width = img.width;
+          canvas.height = img.height;
+
+          ctx.drawImage(img, 0, 0);
+
+          if (watermarkImg.src) {
+            const parentRect = output.getBoundingClientRect();
+
+            const scaleX = canvas.width / output.offsetWidth;
+            const scaleY = canvas.height / output.offsetHeight;
+
+            const x = rect.left - parentRect.left;
+            const y = rect.top - parentRect.top;
+            const w = rect.width;
+            const h = rect.height;
+
+            ctx.save();
+            ctx.globalAlpha = inputOpacity.value / 100;
+
+            ctx.translate(
+              (x + w / 2) * scaleX,
+              (y + h / 2) * scaleY
+            );
+
+            ctx.rotate((inputRotate.value * Math.PI) / 180);
+
+            ctx.drawImage(
+              watermarkImg,
+              (-w / 2) * scaleX,
+              (-h / 2) * scaleY,
+              w * scaleX,
+              h * scaleY
+            );
+
+            ctx.restore();
+          }
         }
 
         const blobOut = await new Promise(res =>
@@ -1347,7 +1418,7 @@ async function processImages() {
   const workers = Array.from({ length: CONCURRENCY }, () => worker());
   await Promise.all(workers);
 
-  progressText.innerText = "✅ Hoàn thành!";
+  progressText.innerText = "Hoàn thành!";
   setTimeout(() => {
     progressWrapper.style.display = "none";
   }, 1500);
