@@ -3,59 +3,58 @@ title: Watermark KTP - Solusi Aman, Praktis, dan Gratis untuk Watermark KTP
 ---
 <!DOCTYPE html>
 <html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    {%- set subtitle %}{{ title }}{% endset %}
-    {%- set subtitleText %}{{ title
-    }}{% if subtitle and subtitle != "Watermark KTP - Solusi Aman, Praktis, dan
-    Gratis untuk Watermark KTP" %} - Watermark KTP{% endif %}{% endset %}
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>{{ subtitleText }}</title>
+  {%- set subtitle %}{{ title }}{% endset %}
+  {%- set subtitleText %}{{ title
+  }}{% if subtitle and subtitle != "Watermark KTP - Solusi Aman, Praktis, dan
+  Gratis untuk Watermark KTP" %} - Watermark KTP{% endif %}{% endset %}
 
-    {%- set subdescription %}{{ description }}{% endset %}
-    {%- set subdescriptionText %}{{ description }}{% if not subdescription or subdescription == "" %}{{ subtitleText }}{% endif %}{% endset %}
+  <title>{{ subtitleText }}</title>
 
-    <meta name="description" content="{{ subdescriptionText }}" />
+  {%- set subdescription %}{{ description }}{% endset %}
+  {%- set subdescriptionText %}{{ description }}{% if not subdescription or subdescription == "" %}{{ subtitleText }}{%
+  endif %}{% endset %}
 
-    <!-- Open Graph Meta Tags -->
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Watermark KTP" />
-    <meta property="og:site_name" content="Watermark KTP" />
-    <meta property="og:description" content="{{ subdescriptionText }}" />
-    <meta property="og:locale" content="id" />
-    <meta property="og:url" content="https://watermarkktp.com{{ page.url }}" />
-    <meta property="og:image" content="https://sirilius.com/api/og?template=wmktp&title={{ subtitle | urlencode }}" />
-    <meta name="author" content="Sirilius Kevin" />
+  <meta name="description" content="{{ subdescriptionText }}" />
 
-    <!-- Twitter Meta Tags -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Watermark KTP" />
-    <meta name="twitter:description" content="{{ subdescriptionText }}" />
-    <meta name="twitter:site" content="@WatermarkKTP" />
-    <meta name="twitter:creator" content="@SiriliusKevin" />
-    <meta name="twitter:image" content="https://sirilius.com/api/og?template=wmktp&title={{ subtitle | urlencode }}" />
-    <meta property="twitter:url" content="https://watermarkktp.com{{ page.url }}" />
+  <!-- Open Graph Meta Tags -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Watermark KTP" />
+  <meta property="og:site_name" content="Watermark KTP" />
+  <meta property="og:description" content="{{ subdescriptionText }}" />
+  <meta property="og:locale" content="id" />
+  <meta property="og:url" content="https://watermarkktp.com{{ page.url }}" />
+  <meta property="og:image" content="https://sirilius.com/api/og?template=wmktp&title={{ subtitle | urlencode }}" />
+  <meta name="author" content="Sirilius Kevin" />
 
-    <link rel="canonical" href="https://watermarkktp.com{{ page.url }}" />
-    {% if page.url == "/ttd-online/"%}
-      <link rel="icon" href="/img/logo-ttd-online.svg" />
-    {% else %}
-      <link rel="icon" href="/img/logo-watermarkktp.svg" />
-    {% endif %}
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&amp;display=swap"
-    />
-    <link rel="stylesheet" href="{{ '/css/app.css' | url | bust }}" />
+  <!-- Twitter Meta Tags -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Watermark KTP" />
+  <meta name="twitter:description" content="{{ subdescriptionText }}" />
+  <meta name="twitter:site" content="@WatermarkKTP" />
+  <meta name="twitter:creator" content="@SiriliusKevin" />
+  <meta name="twitter:image" content="https://sirilius.com/api/og?template=wmktp&title={{ subtitle | urlencode }}" />
+  <meta property="twitter:url" content="https://watermarkktp.com{{ page.url }}" />
 
-    <!-- Feeds -->
-    <link rel="alternate" type="application/atom+xml" title="Watermark KTP Blog" href="/blog/feed.xml" />
+  <link rel="canonical" href="https://watermarkktp.com{{ page.url }}" />
+  {% if page.url == "/ttd-online/"%}
+  <link rel="icon" href="/img/logo-ttd-online.svg" />
+  {% else %}
+  <link rel="icon" href="/img/logo-watermarkktp.svg" />
+  {% endif %}
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&amp;display=swap" />
+  <link rel="stylesheet" href="{{ '/css/app.css' | url | bust }}" />
 
-    <!-- JSON-LD for Schema.org -->
-    <script type="application/ld+json">
+  <!-- Feeds -->
+  <link rel="alternate" type="application/atom+xml" title="Watermark KTP Blog" href="/blog/feed.xml" />
+
+  <!-- JSON-LD for Schema.org -->
+  <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
@@ -72,36 +71,65 @@ title: Watermark KTP - Solusi Aman, Praktis, dan Gratis untuk Watermark KTP
       }
     </script>
 
-    <link rel="stylesheet" href="/fonts/remixicon.css" />  
-  </head>
+  <link rel="stylesheet" href="/fonts/remixicon.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+</head>
+</head>
 
-  <body>
-    {% include "components/header.njk" %}
-    <div class="px-6 max-w-7xl mx-auto">
-      {{ content | safe }}
-    </div>
-    {% include "components/footer.njk" %}
+<body>
+  {% include "components/header.njk" %}
+  <div class="px-6 max-w-7xl mx-auto">
+    {{ content | safe }}
+  </div>
+  {% include "components/footer.njk" %}
 
-      <script
-        async
-        src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6623323467866497"
-        crossorigin="anonymous"
-      ></script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6623323467866497"
+    crossorigin="anonymous"></script>
 
-      <script>
-        // Function to load AdSense script for all ad elements
-        function loadAdSenseScript() {
-          // Find all elements with the class "adsbygoogle"
-          const adElements = document.querySelectorAll(".adsbygoogle");
+  {#
+  <script>
+    // Function to load AdSense script for all ad elements
+    function loadAdSenseScript() {
+      // Find all elements with the class "adsbygoogle"
+      const adElements = document.querySelectorAll(".adsbygoogle");
 
-          // For each ad element, initialize AdSense
-          adElements.forEach(function (element) {
+      // For each ad element, initialize AdSense
+      adElements.forEach(function (element) {
+        (adsbygoogle = window.adsbygoogle || []).push({});
+      });
+    }
+
+    // Load the AdSense script when the document is fully loaded
+    window.onload = loadAdSenseScript;
+  </script> #}
+
+  <script>
+    function loadAdSenseScript() {
+      // Tìm tất cả các thẻ adsbygoogle mà CHƯA được nạp quảng cáo
+      // (Dựa vào việc Google chưa gắn thuộc tính status hoặc các thẻ ins trống)
+      const adElements = document.querySelectorAll(".adsbygoogle");
+
+      adElements.forEach(function (element) {
+        // Kiểm tra xem thẻ này đã được xử lý chưa bằng cách check dataset hoặc con bên trong
+        // Nếu thẻ chưa có nội dung (trống) thì mới push
+        if (element.innerHTML.trim() === "") {
+          try {
             (adsbygoogle = window.adsbygoogle || []).push({});
-          });
+          } catch (e) {
+            console.error("AdSense push error: ", e);
+          }
         }
+      });
+    }
 
-        // Load the AdSense script when the document is fully loaded
-        window.onload = loadAdSenseScript;
-      </script>
-  </body>
+    // Sử dụng sự kiện nạp xong để chạy
+    if (document.readyState === 'complete') {
+      loadAdSenseScript();
+    } else {
+      window.addEventListener('load', loadAdSenseScript);
+    }
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+</body>
+
 </html>
