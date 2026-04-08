@@ -217,6 +217,33 @@ inputFile.addEventListener("change", function (e) {
   editable = true;
 
   reader.readAsDataURL(e.target.files[0]);
+  reader.onload = function (e) {
+  const img = new Image();
+  img.src = e.target.result;
+
+  img.onload = function () {
+    imageElement.src = img.src;
+
+    const maxWidth = output.offsetWidth;
+    const maxHeight = 500;
+
+    const ratio = Math.min(
+      maxWidth / img.width,
+      maxHeight / img.height
+    );
+
+    const displayWidth = img.width * ratio;
+    const displayHeight = img.height * ratio;
+    canvasElement.style.width = displayWidth + "px";
+    canvasElement.style.height = displayHeight + "px";
+
+    imageElement.style.width = displayWidth + "px";
+    imageElement.style.height = displayHeight + "px";
+
+    setTranslate(0, 0, draggableText);
+    setTranslate(0, 0, draggableImage);
+  };
+};
 });
 
 inputFile2.addEventListener("change", function (e) {
