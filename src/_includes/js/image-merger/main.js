@@ -260,24 +260,42 @@ class ImageMergerApp {
   async merge() {
     const { img1, img2, mode } = this.state;
     if (!img1.data || !img2.data) { alert("Vui lòng nạp đủ 2 ảnh!"); return; }
+    
     this.toggleLoading(true);
     await new Promise(r => setTimeout(r, 600));
+    
     const c1 = this.getProcessedCanvas(img1);
     const c2 = this.getProcessedCanvas(img2);
     
     if (mode === 'vertical') {
-      this.canvas.width = Math.max(c1.width, c2.width);
-      this.canvas.height = c1.height + c2.height;
-      this.ctx.fillStyle = "white"; this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-      this.ctx.drawImage(c1, (this.canvas.width - c1.width) / 2, 0);
-      this.ctx.drawImage(c2, (this.canvas.width - c2.width) / 2, c1.height);
+      const targetWidth = Math.max(c1.width, c2.width);
+      
+      const h1 = c1.height * (targetWidth / c1.width);
+      const h2 = c2.height * (targetWidth / c2.width);
+
+      this.canvas.width = targetWidth;
+      this.canvas.height = h1 + h2;
+      
+      this.ctx.fillStyle = "white"; 
+      this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+      this.ctx.drawImage(c1, 0, 0, targetWidth, h1);
+      this.ctx.drawImage(c2, 0, h1, targetWidth, h2);
     } else {
-      this.canvas.width = c1.width + c2.width;
-      this.canvas.height = Math.max(c1.height, c2.height);
-      this.ctx.fillStyle = "white"; this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-      this.ctx.drawImage(c1, 0, (this.canvas.height - c1.height) / 2);
-      this.ctx.drawImage(c2, c1.width, (this.canvas.height - c2.height) / 2);
+      const targetHeight = Math.max(c1.height, c2.height);
+      const w1 = c1.width * (targetHeight / c1.height);
+      const w2 = c2.width * (targetHeight / c2.height);
+
+      this.canvas.width = w1 + w2;
+      this.canvas.height = targetHeight;
+      
+      this.ctx.fillStyle = "white"; 
+      this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+      this.ctx.drawImage(c1, 0, 0, w1, targetHeight);
+      this.ctx.drawImage(c2, w1, 0, w2, targetHeight);
     }
+    
     this.resultWrapper.classList.remove('hidden');
     this.toggleLoading(false);
     this.resultWrapper.scrollIntoView({ behavior: 'smooth' });
