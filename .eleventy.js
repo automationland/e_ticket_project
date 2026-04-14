@@ -127,9 +127,6 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/fonts");
   eleventyConfig.addPassthroughCopy("src/blog/pretty-atom-feed-v3.xsl");
   eleventyConfig.addPassthroughCopy({
-    "src/ads.txt": "./ads.txt",
-  });
-  eleventyConfig.addPassthroughCopy({
     "src/robots.txt": "./robots.txt",
   });
   eleventyConfig.addPassthroughCopy({

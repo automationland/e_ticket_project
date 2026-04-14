@@ -61,6 +61,7 @@ const progressWrapper = document.getElementById("progress-wrapper");
 const progressBar = document.getElementById("progress-bar");
 const progressText = document.getElementById("progress-text");
 const resizeHandle = document.querySelector("#resize-handle");
+resizeHandle.style.display = "none";
 const imageSizeSlider = document.querySelector("#image-size");
 const imageTextSizeSlider = document.querySelector("#image-size-input");
 const fitWidthCheckbox = document.querySelector("#fit-width");
@@ -107,6 +108,7 @@ window.addEventListener("resize", () => {
 // image section
 img.addEventListener("load", function () {
   imageElement.src = img.src;
+  dropBox.style.display = "none";
   dropBox.classList.add("hidden");
   dropBox.classList.add("pointer-events-none");
   const wRatio = output.offsetWidth / img.width;
@@ -201,6 +203,9 @@ inputFile2.addEventListener("change", function (e) {
   imageSizeSlider.value = 50;
   fitWidthCheckbox.checked = false;
   imageSizeSlider.disabled = false;
+  watermarkImg.onload = () => {
+  resizeHandle.style.display = "block";
+};
 });
 
 // input file section
@@ -448,15 +453,25 @@ downloadButton.addEventListener("click", function () {
       "[0] Lỗi tải hình ảnh",
     );
   else {
+    resizeHandle.style.display = "none";
     textWrapper.classList.remove("outline");
     rotateButton.classList.add("hidden");
+    //const scale = img.naturalWidth / imageElement.offsetWidth;
+    const w = Math.round(canvasElement.getBoundingClientRect().width);
+    const h = Math.round(canvasElement.getBoundingClientRect().height);
+
+    canvasElement.style.width = w + "px";
+    canvasElement.style.height = h + "px";
+    const scale = img.naturalWidth / w;
     html2canvas(canvasElement, {
+      scale: scale,
       allowTaint: true,
       scrollX: -window.scrollX,
       scrollY: -window.scrollY,
       windowWidth: document.documentElement.offsetWidth,
       windowHeight: document.documentElement.offsetHeight,
     }).then(function (canvas) {
+      resizeHandle.style.display = "block";
       var anchorTag = document.createElement("a");
       document.body.appendChild(anchorTag);
       anchorTag.download = `${fileName.replace(/\.[^/.]+$/, "")}-watermark.png`;
@@ -567,6 +582,7 @@ function allowDrag(ev) {
 let target = null;
 
 function dragStart(e) {
+  if (e.target.id === "resize-handle") return;
   e.preventDefault();
   e.stopPropagation();
   if (e.type === "touchstart") {
@@ -580,10 +596,7 @@ function dragStart(e) {
   if (e.target === text) {
     active = true;
     target = "text";
-  } else if (
-    e.target === watermarkImg ||
-    e.target === draggableImage
-  ) {
+  } else if (e.target === watermarkImg) {
     imgActive = true;
     target = "image";
   }
@@ -867,8 +880,10 @@ async function processImages() {
           const scaleX = canvas.width / parentRect.width;
           const scaleY = canvas.height / parentRect.height;
 
-          const x = (rect.left - parentRect.left) * scaleX;
-          const y = (rect.top - parentRect.top) * scaleY;
+          // const x = (rect.left - parentRect.left) * scaleX;
+          // const y = (rect.top - parentRect.top) * scaleY;
+          const x = Math.round((rect.left - parentRect.left) * scaleX);
+          const y = Math.round((rect.top - parentRect.top) * scaleY);
           const w = rect.width * scaleX;
           const h = rect.height * scaleY;
 
@@ -877,7 +892,11 @@ async function processImages() {
           ctx.save();
           ctx.globalAlpha = inputOpacity.value / 100;
 
-          ctx.translate(x + w / 2, y + h / 2);
+          //ctx.translate(x + w / 2, y + h / 2);
+          ctx.translate(
+            Math.round(x + w / 2),
+            Math.round(y + h / 2)
+          );
           ctx.rotate(angle);
 
           ctx.drawImage(wm, -w / 2, -h / 2, w, h);
@@ -1055,35 +1074,64 @@ function showImage(index) {
   updateActivePreview();
 }
 
-if (resizeHandle) {
-  resizeHandle.addEventListener("mousedown", (e) => {
-    e.stopPropagation(); // tránh conflict drag
-    isResizing = true;
+// resizeHandle.addEventListener("mousedown", (e) => {
+//   e.stopPropagation();
+//   isResizing = true;
+// });
 
-    startX = e.clientX;
-    startY = e.clientY;
+resizeHandle.addEventListener("mousedown", (e) => {
+  e.stopPropagation();
 
-    startWidth = watermarkImg.offsetWidth;
-    startHeight = watermarkImg.offsetHeight;
-  });
-}
+  isResizing = true;
+  imgActive = false;
+  active = false;
+
+  startX = e.clientX;
+  startWidth = watermarkImg.offsetWidth;
+  startHeight = watermarkImg.offsetHeight;
+});
 
 document.addEventListener("mousemove", (e) => {
   if (!isResizing) return;
 
   let dx = e.clientX - startX;
-  let dy = e.clientY - startY;
 
   let newWidth = startWidth + dx;
-  let newHeight = startHeight + dy;
 
-  // giữ tỉ lệ ảnh
+  if (newWidth < 20) return;
+
   const ratio = startWidth / startHeight;
-  newHeight = newWidth / ratio;
+  let newHeight = newWidth / ratio;
 
   watermarkImg.style.width = newWidth + "px";
   watermarkImg.style.height = newHeight + "px";
+
+  const percent = (newWidth / imageElement.width) * 100;
+
+  imageSizeSlider.value = percent;
+  imageTextSizeSlider.value = Math.round(percent);
 });
+
+document.addEventListener("mouseup", () => {
+  isResizing = false;
+});
+
+// document.addEventListener("mousemove", (e) => {
+//   if (!isResizing) return;
+
+//   let dx = e.clientX - startX;
+//   let dy = e.clientY - startY;
+
+//   let newWidth = startWidth + dx;
+//   let newHeight = startHeight + dy;
+
+//   // giữ tỉ lệ ảnh
+//   const ratio = startWidth / startHeight;
+//   newHeight = newWidth / ratio;
+
+//   watermarkImg.style.width = newWidth + "px";
+//   watermarkImg.style.height = newHeight + "px";
+// });
 
 document.addEventListener("mouseup", () => {
   isResizing = false;
@@ -1398,9 +1446,13 @@ async function processImages() {
             ctx.save();
             ctx.globalAlpha = inputOpacity.value / 100;
 
+            // ctx.translate(
+            //   (x + w / 2) * scaleX,
+            //   (y + h / 2) * scaleY
+            // );
             ctx.translate(
-              (x + w / 2) * scaleX,
-              (y + h / 2) * scaleY
+              Math.round(x + w / 2),
+              Math.round(y + h / 2)
             );
 
             ctx.rotate((inputRotate.value * Math.PI) / 180);
@@ -1463,4 +1515,15 @@ window.addEventListener("load", function () {
     );
     document.head.appendChild(script);
   }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  resizeHandle.style.width = "20px";
+  resizeHandle.style.height = "20px";
+  resizeHandle.style.background = "red";
+  resizeHandle.style.position = "absolute";
+  resizeHandle.style.right = "0px";
+  resizeHandle.style.bottom = "0px";
+  resizeHandle.style.cursor = "nwse-resize";
+  resizeHandle.style.zIndex = "9999";
 });
