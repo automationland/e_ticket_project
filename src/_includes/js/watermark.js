@@ -47,6 +47,13 @@ let startX, startY;
 
 let driveImages = [];
 let currentIndex = 0;
+let selected = null;
+
+let imgRotateValue = 0;
+let textRotateValue = 0;
+let imgOpacityValue = 100;
+let textOpacityValue = 100;
+let prevImageState = null;
 
 const CLIENT_ID = "958588556695-jqvdsjo4qm7dqi1im5ptq8loosiu3h50.apps.googleusercontent.com";
 const API_KEY = "AIzaSyDcAF2RDDMEIPL7wW-hQBJ-Vm3vGaseZL8";
@@ -125,39 +132,56 @@ reader.addEventListener("load", function (event) {
 });
 
 imageSizeSlider.addEventListener("input", function () {
-  if (!watermarkImg.src) return;
-
+  //if (!watermarkImg.src || selected !== "image") return;
   const percent = imageSizeSlider.value / 100;
+  imageTextSizeSlider.value = Math.round(imageSizeSlider.value);
+  if (selected === "image") {
+    if (!watermarkImg.src) return;
+    const baseWidth = imageElement.offsetWidth; // ảnh gốc đang hiển thị
+    const newWidth = baseWidth * percent;
 
-  const baseWidth = imageElement.width; // ảnh gốc đang hiển thị
-  const newWidth = baseWidth * percent;
+    const ratio = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
+    const newHeight = newWidth / ratio;
 
-  const ratio = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
-  const newHeight = newWidth / ratio;
-
-  watermarkImg.style.width = newWidth + "px";
-  watermarkImg.style.height = newHeight + "px";
+    watermarkImg.style.width = newWidth + "px";
+    watermarkImg.style.height = newHeight + "px";
+  }
+  else if (selected === "text") {
+    const baseSize = 36;
+    text.style.fontSize = baseSize * percent + "px";
+  }
 });
 
 imageTextSizeSlider.addEventListener("input", function () {
   imageSizeSlider.value = imageTextSizeSlider.value;
 
-  const val = imageSizeSlider.value / 100;
+  const percent = imageTextSizeSlider.value / 100;
+  if (selected === "image") {
+    const baseWidth = imageElement.offsetWidth;
+    const newWidth = baseWidth * percent;
 
-  const baseWidth = imageElement.width; // ảnh gốc đang hiển thị
-  const newWidth = baseWidth * val;
+    const ratio =
+      watermarkImg.naturalWidth / watermarkImg.naturalHeight;
 
-  const ratio = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
-  const newHeight = newWidth / ratio;
-
-  watermarkImg.style.width = newWidth + "px";
-  watermarkImg.style.height = newHeight + "px";
+    watermarkImg.style.width = newWidth + "px";
+    watermarkImg.style.height = newWidth / ratio + "px";
+  }
+  else if (selected === "text") {
+    const baseSize = 36;
+    text.style.fontSize = baseSize * percent + "px";
+  }
 });
 
 fitWidthCheckbox.addEventListener("change", function () {
   if (!watermarkImg.src) return;
 
   if (this.checked) {
+      prevImageState = {
+      width: watermarkImg.style.width,
+      height: watermarkImg.style.height,
+      x: imgCurrentX,
+      y: imgCurrentY,
+    };
     const containerWidth = output.offsetWidth;
     const containerHeight = output.offsetHeight;
 
@@ -189,6 +213,19 @@ fitWidthCheckbox.addEventListener("change", function () {
     imageSizeSlider.disabled = true;
   } else {
     imageSizeSlider.disabled = false;
+    if (prevImageState) {
+      watermarkImg.style.width = prevImageState.width;
+      watermarkImg.style.height = prevImageState.height;
+
+      imgCurrentX = prevImageState.x;
+      imgCurrentY = prevImageState.y;
+
+      imgOffsetX = prevImageState.x;
+      imgOffsetY = prevImageState.y;
+
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      prevImageState = null;
+    }
   }
 });
 
@@ -282,7 +319,7 @@ selectPosition.addEventListener("input", function () {
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "top-left":
       currentX = `-${
@@ -294,7 +331,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "top-right":
       currentX = output.offsetWidth / 2 - draggableText.offsetWidth / 2 - 20;
@@ -304,7 +341,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "center":
       currentX = 0;
@@ -312,7 +349,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "center-left":
       currentX = `-${
@@ -322,7 +359,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = 0;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "center-right":
       currentX = output.offsetWidth / 2 - draggableText.offsetWidth / 2 - "20";
@@ -330,7 +367,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "bottom":
       currentX = 0;
@@ -339,7 +376,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "bottom-left":
       currentX = `-${
@@ -350,7 +387,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = output.offsetHeight / 2 - draggableText.offsetHeight / 2 - "20";
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "bottom-right":
       currentX = output.offsetWidth / 2 - draggableText.offsetWidth / 2 - "20";
@@ -359,7 +396,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
   }
 });
@@ -367,7 +404,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
 selectFontSize.addEventListener("input", function () {
   const size = selectFontSize.value;
   text.style.fontSize = size + "px";
-  watermarkImg.style.width = size * 5 + "px";
+  //watermarkImg.style.width = size * 5 + "px";
 });
 
 inputColor.addEventListener("input", function () {
@@ -383,38 +420,87 @@ inputTextColor.addEventListener("input", function () {
 });
 
 inputRotate.addEventListener("input", function () {
-  inputTextRotate.value = inputRotate.value;
+  const value = parseFloat(inputRotate.value);
+  inputTextRotate.value = Math.round(value);
 
-  setTranslate(currentX, currentY, draggableText);
-  setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  if (selected === "image") {
+    imgRotateValue = value;
+    setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  } else if (selected === "text") {
+    textRotateValue = value;
+    setTranslate(currentX, currentY, draggableText);
+  }
 });
 
 inputTextRotate.addEventListener("input", function () {
-  inputRotate.value = inputTextRotate.value;
+  const value = parseFloat(inputTextRotate.value);
+  inputRotate.value = value;
 
-  setTranslate(currentX, currentY, draggableText);
-  setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  if (selected === "image") {
+    imgRotateValue = value;
+    setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  } else if (selected === "text") {
+    textRotateValue = value;
+    setTranslate(currentX, currentY, draggableText);
+  }
 });
 
 inputOpacity.addEventListener("input", function () {
-  inputTextOpacity.value = inputOpacity.value;
+  const value = parseFloat(inputOpacity.value);
+  inputTextOpacity.value = Math.round(value);
 
-  const val = inputOpacity.value / 100;
-
-  text.style.opacity = val;
-  watermarkImg.style.opacity = val;
+  if (selected === "image") {
+    imgOpacityValue = value;
+    watermarkImg.style.opacity = value / 100;
+  } else if (selected === "text") {
+    textOpacityValue = value;
+    text.style.opacity = value / 100;
+  }
 });
 
 inputTextOpacity.addEventListener("input", function () {
-  inputOpacity.value = inputTextOpacity.value;
+  const value = parseFloat(inputTextOpacity.value);
+  inputOpacity.value = value;
 
-  const val = inputOpacity.value / 100;
-
-  text.style.opacity = val;
-  watermarkImg.style.opacity = val;
+  if (selected === "image") {
+    imgOpacityValue = value;
+    watermarkImg.style.opacity = value / 100;
+  } else if (selected === "text") {
+    textOpacityValue = value;
+    text.style.opacity = value / 100;
+  }
 });
 
 // reset watermark
+function resetImageWatermark() {
+  watermarkImg.src = "";
+
+  watermarkImg.style.width = "";
+  watermarkImg.style.height = "";
+  watermarkImg.style.opacity = 1;
+
+  imgCurrentX = 0;
+  imgCurrentY = 0;
+  imgOffsetX = 0;
+  imgOffsetY = 0;
+  imgRotateValue = 0;
+
+  setTranslate(0, 0, draggableImage);
+
+  resizeHandle.style.display = "none";
+  draggableImage.style.outline = "none";
+
+  fitWidthCheckbox.checked = false;
+  imageSizeSlider.disabled = false;
+
+  updateSizeUI(100);
+  updateRotateUI(0);
+  updateOpacityUI(100);
+  prevImageState = null;
+  if (selected === "image") selected = null;
+  inputFile2.value = "";
+}
+
 resetButton.addEventListener("click", function () {
   text.innerHTML = "";
   inputWatermark.value = null;
@@ -443,15 +529,16 @@ resetButton.addEventListener("click", function () {
   rotateButton.classList.add("hidden");
 
   setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  resetImageWatermark();
 });
 
 // download section
 downloadButton.addEventListener("click", function () {
   if (!editable)
-    return alert(
-      "[0] Lỗi tải hình ảnh",
-    );
+    return alert("[0] Lỗi tải hình ảnh");
+  if (!img.src)
+  return alert("[1] Bạn chưa thêm ảnh nền");
   else {
     resizeHandle.style.display = "none";
     textWrapper.classList.remove("outline");
@@ -535,6 +622,31 @@ function validateImage() {
   }
 }
 
+function updateSizeUI(percent) {
+  imageSizeSlider.value = percent;
+  imageTextSizeSlider.value = Math.round(percent);
+}
+
+function updateRotateUI(value) {
+  inputRotate.value = value;
+  inputTextRotate.value = Math.round(value);
+}
+
+function updateOpacityUI(value) {
+  inputOpacity.value = value;
+  inputTextOpacity.value = Math.round(value);
+}
+
+function updateSelectionUI() {
+  if (selected === "image") {
+    draggableImage.style.outline = "2px solid blue";
+    textWrapper.style.outline = "none";
+  } else if (selected === "text") {
+    textWrapper.style.outline = "2px solid blue";
+    draggableImage.style.outline = "none";
+  }
+}
+
 // draggable file function
 function showDropZone() {
   dropZone.classList.remove("hidden");
@@ -593,10 +705,10 @@ function dragStart(e) {
     initialY = e.clientY;
   }
 
-  if (e.target === text) {
+  if (selected === "text") {
     active = true;
     target = "text";
-  } else if (e.target === watermarkImg) {
+  } else if (selected === "image") {
     imgActive = true;
     target = "image";
   }
@@ -1080,6 +1192,7 @@ function showImage(index) {
 // });
 
 resizeHandle.addEventListener("mousedown", (e) => {
+  if (selected !== "image") return;
   e.stopPropagation();
 
   isResizing = true;
@@ -1138,14 +1251,13 @@ document.addEventListener("mouseup", () => {
 });
 
 function setTranslate(xPos, yPos, el) {
+  let rotateValue = 0;
+
+  if (el === draggableImage) rotateValue = imgRotateValue;
+  if (el === draggableText) rotateValue = textRotateValue;
+
   el.style.transform =
-    "translate3d(" +
-    xPos +
-    "px, " +
-    yPos +
-    "px, 0) rotate(" +
-    inputRotate.value +
-    "deg)";
+    `translate3d(${xPos}px, ${yPos}px, 0) rotate(${rotateValue}deg)`;
 }
 
 // automatic wm
@@ -1526,4 +1638,27 @@ window.addEventListener("DOMContentLoaded", () => {
   resizeHandle.style.bottom = "0px";
   resizeHandle.style.cursor = "nwse-resize";
   resizeHandle.style.zIndex = "9999";
+});
+
+watermarkImg.addEventListener("mousedown", () => {
+  selected = "image";
+
+  const percent =
+    (watermarkImg.offsetWidth / imageElement.offsetWidth) * 100;
+  updateSelectionUI();
+  updateSizeUI(percent);
+  updateRotateUI(imgRotateValue);
+  updateOpacityUI(imgOpacityValue);
+});
+
+text.addEventListener("mousedown", () => {
+  selected = "text";
+
+  const fontSize = parseFloat(getComputedStyle(text).fontSize);
+
+  const percent = (fontSize / 36) * 100;
+  updateSelectionUI();
+  updateSizeUI(percent);
+  updateRotateUI(textRotateValue);
+  updateOpacityUI(textOpacityValue);
 });
