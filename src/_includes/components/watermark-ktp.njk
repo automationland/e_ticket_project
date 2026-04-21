@@ -48,13 +48,7 @@
         Watermark image
       </label>
     </div>
-    <select id="merge-mode"
-  class="w-full p-2 rounded-lg border border-gray-300 bg-white shadow-sm 
-         focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
-  <option value="normal">Mặc định</option>
-  <option value="horizontal">Ghép ngang</option>
-  <option value="vertical">Ghép dọc</option>
-</select>
+    
     <div class="mb-4">
       <label
         for="input-watermark"
@@ -89,7 +83,7 @@
               clip-rule="evenodd"
             />
           </svg>
-          Watermark Otomatis
+          Watermark tự động
         </label>
       </div>
     </div>
@@ -115,7 +109,7 @@
         for="select-position"
         class="block text-sm font-medium text-gray-700"
       >
-        Vị trí
+        Vị trí text
       </label>
       <div class="mt-1">
         <select
@@ -156,7 +150,7 @@
     </div>
     <div class="mb-4">
       <label for="colorPicker" class="block text-sm font-medium text-gray-700"
-        >Warna</label
+        >Màu chữ</label
       >
       <div class="flex">
         <input
@@ -174,7 +168,7 @@
     </div>
     <div class="mb-4">
     <label class="block text-sm font-medium text-gray-700">
-      Kích thước ảnh watermark
+      Kích watermark (chọn đối tượng để chỉnh)
     </label>
     <div class="flex items-center mt-1">
         <input
@@ -273,7 +267,7 @@
     id="canvas-wrapper"
     class="flex justify-center items-center relative w-full md:w-[800px]"
   >
-    <div class="absolute w-full h-full p-4 flex draggable-file z-10 pointer-events-none">
+    <div class="absolute w-full h-full p-4 flex draggable-file z-10 pointer-events-auto">
       <input class="hidden" type="file" accept="image/*" />
       <label
         class="w-full flex flex-col justify-center items-center border-4 border-dashed border-gray-300 rounded-lg text-gray-400 font-medium text-xl cursor-pointer"
@@ -293,6 +287,7 @@
         />
         <div id="draggable-image" class="absolute">
         <img id="watermark-img" class="pointer-events-auto"/>
+        <div id="resize-handle"></div>
       </div>
       <div id="draggable-text" class="absolute">
         <div id="text-wrapper">
