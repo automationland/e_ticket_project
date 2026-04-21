@@ -47,14 +47,28 @@ let startX, startY;
 
 let driveImages = [];
 let currentIndex = 0;
+let selected = null;
+
+let imgRotateValue = 0;
+let textRotateValue = 0;
+let imgOpacityValue = 100;
+let textOpacityValue = 100;
+let prevImageState = null;
 
 const CLIENT_ID = "958588556695-jqvdsjo4qm7dqi1im5ptq8loosiu3h50.apps.googleusercontent.com";
 const API_KEY = "AIzaSyDcAF2RDDMEIPL7wW-hQBJ-Vm3vGaseZL8";
 const APP_ID = "958588556695"; // optional
+
+let mergeMode;
+
+window.addEventListener("DOMContentLoaded", () => {
+  mergeMode = document.getElementById("merge-mode");
+});
 const progressWrapper = document.getElementById("progress-wrapper");
 const progressBar = document.getElementById("progress-bar");
 const progressText = document.getElementById("progress-text");
 const resizeHandle = document.querySelector("#resize-handle");
+resizeHandle.style.display = "none";
 const imageSizeSlider = document.querySelector("#image-size");
 const imageTextSizeSlider = document.querySelector("#image-size-input");
 const fitWidthCheckbox = document.querySelector("#fit-width");
@@ -101,6 +115,7 @@ window.addEventListener("resize", () => {
 // image section
 img.addEventListener("load", function () {
   imageElement.src = img.src;
+  dropBox.style.display = "none";
   dropBox.classList.add("hidden");
   dropBox.classList.add("pointer-events-none");
   const wRatio = output.offsetWidth / img.width;
@@ -117,39 +132,56 @@ reader.addEventListener("load", function (event) {
 });
 
 imageSizeSlider.addEventListener("input", function () {
-  if (!watermarkImg.src) return;
-
+  //if (!watermarkImg.src || selected !== "image") return;
   const percent = imageSizeSlider.value / 100;
+  imageTextSizeSlider.value = Math.round(imageSizeSlider.value);
+  if (selected === "image") {
+    if (!watermarkImg.src) return;
+    const baseWidth = imageElement.offsetWidth; // ảnh gốc đang hiển thị
+    const newWidth = baseWidth * percent;
 
-  const baseWidth = imageElement.width; // ảnh gốc đang hiển thị
-  const newWidth = baseWidth * percent;
+    const ratio = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
+    const newHeight = newWidth / ratio;
 
-  const ratio = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
-  const newHeight = newWidth / ratio;
-
-  watermarkImg.style.width = newWidth + "px";
-  watermarkImg.style.height = newHeight + "px";
+    watermarkImg.style.width = newWidth + "px";
+    watermarkImg.style.height = newHeight + "px";
+  }
+  else if (selected === "text") {
+    const baseSize = 36;
+    text.style.fontSize = baseSize * percent + "px";
+  }
 });
 
 imageTextSizeSlider.addEventListener("input", function () {
   imageSizeSlider.value = imageTextSizeSlider.value;
 
-  const val = imageSizeSlider.value / 100;
+  const percent = imageTextSizeSlider.value / 100;
+  if (selected === "image") {
+    const baseWidth = imageElement.offsetWidth;
+    const newWidth = baseWidth * percent;
 
-  const baseWidth = imageElement.width; // ảnh gốc đang hiển thị
-  const newWidth = baseWidth * val;
+    const ratio =
+      watermarkImg.naturalWidth / watermarkImg.naturalHeight;
 
-  const ratio = watermarkImg.naturalWidth / watermarkImg.naturalHeight;
-  const newHeight = newWidth / ratio;
-
-  watermarkImg.style.width = newWidth + "px";
-  watermarkImg.style.height = newHeight + "px";
+    watermarkImg.style.width = newWidth + "px";
+    watermarkImg.style.height = newWidth / ratio + "px";
+  }
+  else if (selected === "text") {
+    const baseSize = 36;
+    text.style.fontSize = baseSize * percent + "px";
+  }
 });
 
 fitWidthCheckbox.addEventListener("change", function () {
   if (!watermarkImg.src) return;
 
   if (this.checked) {
+      prevImageState = {
+      width: watermarkImg.style.width,
+      height: watermarkImg.style.height,
+      x: imgCurrentX,
+      y: imgCurrentY,
+    };
     const containerWidth = output.offsetWidth;
     const containerHeight = output.offsetHeight;
 
@@ -181,6 +213,19 @@ fitWidthCheckbox.addEventListener("change", function () {
     imageSizeSlider.disabled = true;
   } else {
     imageSizeSlider.disabled = false;
+    if (prevImageState) {
+      watermarkImg.style.width = prevImageState.width;
+      watermarkImg.style.height = prevImageState.height;
+
+      imgCurrentX = prevImageState.x;
+      imgCurrentY = prevImageState.y;
+
+      imgOffsetX = prevImageState.x;
+      imgOffsetY = prevImageState.y;
+
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      prevImageState = null;
+    }
   }
 });
 
@@ -195,6 +240,9 @@ inputFile2.addEventListener("change", function (e) {
   imageSizeSlider.value = 50;
   fitWidthCheckbox.checked = false;
   imageSizeSlider.disabled = false;
+  watermarkImg.onload = () => {
+  resizeHandle.style.display = "block";
+};
 });
 
 // input file section
@@ -211,6 +259,33 @@ inputFile.addEventListener("change", function (e) {
   editable = true;
 
   reader.readAsDataURL(e.target.files[0]);
+  reader.onload = function (e) {
+  const img = new Image();
+  img.src = e.target.result;
+
+  img.onload = function () {
+    imageElement.src = img.src;
+
+    const maxWidth = output.offsetWidth;
+    const maxHeight = 500;
+
+    const ratio = Math.min(
+      maxWidth / img.width,
+      maxHeight / img.height
+    );
+
+    const displayWidth = img.width * ratio;
+    const displayHeight = img.height * ratio;
+    canvasElement.style.width = displayWidth + "px";
+    canvasElement.style.height = displayHeight + "px";
+
+    imageElement.style.width = displayWidth + "px";
+    imageElement.style.height = displayHeight + "px";
+
+    setTranslate(0, 0, draggableText);
+    setTranslate(0, 0, draggableImage);
+  };
+};
 });
 
 inputFile2.addEventListener("change", function (e) {
@@ -244,7 +319,7 @@ selectPosition.addEventListener("input", function () {
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "top-left":
       currentX = `-${
@@ -256,7 +331,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "top-right":
       currentX = output.offsetWidth / 2 - draggableText.offsetWidth / 2 - 20;
@@ -266,7 +341,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "center":
       currentX = 0;
@@ -274,7 +349,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "center-left":
       currentX = `-${
@@ -284,7 +359,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = 0;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "center-right":
       currentX = output.offsetWidth / 2 - draggableText.offsetWidth / 2 - "20";
@@ -292,7 +367,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "bottom":
       currentX = 0;
@@ -301,7 +376,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "bottom-left":
       currentX = `-${
@@ -312,7 +387,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = output.offsetHeight / 2 - draggableText.offsetHeight / 2 - "20";
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
     case "bottom-right":
       currentX = output.offsetWidth / 2 - draggableText.offsetWidth / 2 - "20";
@@ -321,7 +396,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       xOffset = currentX;
       yOffset = currentY;
       setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
       break;
   }
 });
@@ -329,7 +404,7 @@ setTranslate(imgCurrentX, imgCurrentY, draggableImage);
 selectFontSize.addEventListener("input", function () {
   const size = selectFontSize.value;
   text.style.fontSize = size + "px";
-  watermarkImg.style.width = size * 5 + "px";
+  //watermarkImg.style.width = size * 5 + "px";
 });
 
 inputColor.addEventListener("input", function () {
@@ -345,38 +420,87 @@ inputTextColor.addEventListener("input", function () {
 });
 
 inputRotate.addEventListener("input", function () {
-  inputTextRotate.value = inputRotate.value;
+  const value = parseFloat(inputRotate.value);
+  inputTextRotate.value = Math.round(value);
 
-  setTranslate(currentX, currentY, draggableText);
-  setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  if (selected === "image") {
+    imgRotateValue = value;
+    setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  } else if (selected === "text") {
+    textRotateValue = value;
+    setTranslate(currentX, currentY, draggableText);
+  }
 });
 
 inputTextRotate.addEventListener("input", function () {
-  inputRotate.value = inputTextRotate.value;
+  const value = parseFloat(inputTextRotate.value);
+  inputRotate.value = value;
 
-  setTranslate(currentX, currentY, draggableText);
-  setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  if (selected === "image") {
+    imgRotateValue = value;
+    setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  } else if (selected === "text") {
+    textRotateValue = value;
+    setTranslate(currentX, currentY, draggableText);
+  }
 });
 
 inputOpacity.addEventListener("input", function () {
-  inputTextOpacity.value = inputOpacity.value;
+  const value = parseFloat(inputOpacity.value);
+  inputTextOpacity.value = Math.round(value);
 
-  const val = inputOpacity.value / 100;
-
-  text.style.opacity = val;
-  watermarkImg.style.opacity = val;
+  if (selected === "image") {
+    imgOpacityValue = value;
+    watermarkImg.style.opacity = value / 100;
+  } else if (selected === "text") {
+    textOpacityValue = value;
+    text.style.opacity = value / 100;
+  }
 });
 
 inputTextOpacity.addEventListener("input", function () {
-  inputOpacity.value = inputTextOpacity.value;
+  const value = parseFloat(inputTextOpacity.value);
+  inputOpacity.value = value;
 
-  const val = inputOpacity.value / 100;
-
-  text.style.opacity = val;
-  watermarkImg.style.opacity = val;
+  if (selected === "image") {
+    imgOpacityValue = value;
+    watermarkImg.style.opacity = value / 100;
+  } else if (selected === "text") {
+    textOpacityValue = value;
+    text.style.opacity = value / 100;
+  }
 });
 
 // reset watermark
+function resetImageWatermark() {
+  watermarkImg.src = "";
+
+  watermarkImg.style.width = "";
+  watermarkImg.style.height = "";
+  watermarkImg.style.opacity = 1;
+
+  imgCurrentX = 0;
+  imgCurrentY = 0;
+  imgOffsetX = 0;
+  imgOffsetY = 0;
+  imgRotateValue = 0;
+
+  setTranslate(0, 0, draggableImage);
+
+  resizeHandle.style.display = "none";
+  draggableImage.style.outline = "none";
+
+  fitWidthCheckbox.checked = false;
+  imageSizeSlider.disabled = false;
+
+  updateSizeUI(100);
+  updateRotateUI(0);
+  updateOpacityUI(100);
+  prevImageState = null;
+  if (selected === "image") selected = null;
+  inputFile2.value = "";
+}
+
 resetButton.addEventListener("click", function () {
   text.innerHTML = "";
   inputWatermark.value = null;
@@ -405,25 +529,36 @@ resetButton.addEventListener("click", function () {
   rotateButton.classList.add("hidden");
 
   setTranslate(currentX, currentY, draggableText);
-setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+  resetImageWatermark();
 });
 
 // download section
 downloadButton.addEventListener("click", function () {
   if (!editable)
-    return alert(
-      "[0] Lỗi tải hình ảnh",
-    );
+    return alert("[0] Lỗi tải hình ảnh");
+  if (!img.src)
+  return alert("[1] Bạn chưa thêm ảnh nền");
   else {
+    resizeHandle.style.display = "none";
     textWrapper.classList.remove("outline");
     rotateButton.classList.add("hidden");
+    //const scale = img.naturalWidth / imageElement.offsetWidth;
+    const w = Math.round(canvasElement.getBoundingClientRect().width);
+    const h = Math.round(canvasElement.getBoundingClientRect().height);
+
+    canvasElement.style.width = w + "px";
+    canvasElement.style.height = h + "px";
+    const scale = img.naturalWidth / w;
     html2canvas(canvasElement, {
+      scale: scale,
       allowTaint: true,
       scrollX: -window.scrollX,
       scrollY: -window.scrollY,
       windowWidth: document.documentElement.offsetWidth,
       windowHeight: document.documentElement.offsetHeight,
     }).then(function (canvas) {
+      resizeHandle.style.display = "block";
       var anchorTag = document.createElement("a");
       document.body.appendChild(anchorTag);
       anchorTag.download = `${fileName.replace(/\.[^/.]+$/, "")}-watermark.png`;
@@ -487,6 +622,31 @@ function validateImage() {
   }
 }
 
+function updateSizeUI(percent) {
+  imageSizeSlider.value = percent;
+  imageTextSizeSlider.value = Math.round(percent);
+}
+
+function updateRotateUI(value) {
+  inputRotate.value = value;
+  inputTextRotate.value = Math.round(value);
+}
+
+function updateOpacityUI(value) {
+  inputOpacity.value = value;
+  inputTextOpacity.value = Math.round(value);
+}
+
+function updateSelectionUI() {
+  if (selected === "image") {
+    draggableImage.style.outline = "2px solid blue";
+    textWrapper.style.outline = "none";
+  } else if (selected === "text") {
+    textWrapper.style.outline = "2px solid blue";
+    draggableImage.style.outline = "none";
+  }
+}
+
 // draggable file function
 function showDropZone() {
   dropZone.classList.remove("hidden");
@@ -534,6 +694,7 @@ function allowDrag(ev) {
 let target = null;
 
 function dragStart(e) {
+  if (e.target.id === "resize-handle") return;
   e.preventDefault();
   e.stopPropagation();
   if (e.type === "touchstart") {
@@ -544,13 +705,10 @@ function dragStart(e) {
     initialY = e.clientY;
   }
 
-  if (e.target === text) {
+  if (selected === "text") {
     active = true;
     target = "text";
-  } else if (
-    e.target === watermarkImg ||
-    e.target === draggableImage
-  ) {
+  } else if (selected === "image") {
     imgActive = true;
     target = "image";
   }
@@ -757,6 +915,8 @@ async function processImages() {
     alert("Chưa chọn folder đích!");
     return;
   }
+  // console.log("MODE:", mergeMode);
+  // console.log("VALUE:", mergeMode?.value);
   if (watermarkImg.src && !watermarkImg.complete) {
   await new Promise(res => {
     watermarkImg.onload = res;
@@ -778,26 +938,64 @@ async function processImages() {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
 
-      canvas.width = img.width;
-      canvas.height = img.height;
+      const mode = mergeMode.value;
 
-      ctx.drawImage(img, 0, 0);
-
-      // watermark
+      // load watermark
+      let wm = null;
       if (watermarkImg.src) {
-          const wm = new Image();
-          wm.src = watermarkImg.src;
+        wm = new Image();
+        wm.src = watermarkImg.src;
+        await new Promise(res => (wm.onload = res));
+      }
 
-          await new Promise(res => (wm.onload = res));
+      if (mode === "horizontal" && wm) {
+        //GHÉP NGANG
+        console.log("horizontal");
+        const rect = watermarkImg.getBoundingClientRect();
+        const wmWidth = rect.width;
+        const wmHeight = rect.height;
 
+        // scale theo ảnh gốc
+        const scale = img.width / imageElement.width;
+        const realWmWidth = wmWidth * scale;
+        const realWmHeight = wmHeight * scale;
+        canvas.width = img.width + realWmWidth;
+        canvas.height = Math.max(img.height, realWmHeight);
+
+        // vẽ ảnh gốc
+        ctx.drawImage(img, 0, 0);
+        ctx.drawImage(wm, img.width, 0, realWmWidth, realWmHeight);
+
+      } else if (mode === "vertical" && wm) {
+        //GHÉP DỌC
+        console.log("vertical");
+        canvas.width = Math.max(img.width, wm.width);
+        canvas.height = img.height + wm.height;
+
+        ctx.drawImage(img, 0, 0);
+
+        // căn giữa watermark theo chiều ngang
+        const x = (canvas.width - wm.width) / 2;
+        ctx.drawImage(wm, x, img.height);
+
+      } else {
+        console.log("normal");
+        canvas.width = img.width;
+        canvas.height = img.height;
+
+        ctx.drawImage(img, 0, 0);
+
+        if (watermarkImg.src) {
           const rect = watermarkImg.getBoundingClientRect();
           const parentRect = canvasElement.getBoundingClientRect();
 
           const scaleX = canvas.width / parentRect.width;
           const scaleY = canvas.height / parentRect.height;
 
-          const x = (rect.left - parentRect.left) * scaleX;
-          const y = (rect.top - parentRect.top) * scaleY;
+          // const x = (rect.left - parentRect.left) * scaleX;
+          // const y = (rect.top - parentRect.top) * scaleY;
+          const x = Math.round((rect.left - parentRect.left) * scaleX);
+          const y = Math.round((rect.top - parentRect.top) * scaleY);
           const w = rect.width * scaleX;
           const h = rect.height * scaleY;
 
@@ -806,13 +1004,18 @@ async function processImages() {
           ctx.save();
           ctx.globalAlpha = inputOpacity.value / 100;
 
-          ctx.translate(x + w / 2, y + h / 2);
+          //ctx.translate(x + w / 2, y + h / 2);
+          ctx.translate(
+            Math.round(x + w / 2),
+            Math.round(y + h / 2)
+          );
           ctx.rotate(angle);
 
           ctx.drawImage(wm, -w / 2, -h / 2, w, h);
 
           ctx.restore();
         }
+      }
       console.log(watermarkImg.complete, watermarkImg.naturalWidth);
       const blobOut = await new Promise(res =>
         canvas.toBlob(res, "image/png")
@@ -983,49 +1186,78 @@ function showImage(index) {
   updateActivePreview();
 }
 
-if (resizeHandle) {
-  resizeHandle.addEventListener("mousedown", (e) => {
-    e.stopPropagation(); // tránh conflict drag
-    isResizing = true;
+// resizeHandle.addEventListener("mousedown", (e) => {
+//   e.stopPropagation();
+//   isResizing = true;
+// });
 
-    startX = e.clientX;
-    startY = e.clientY;
+resizeHandle.addEventListener("mousedown", (e) => {
+  if (selected !== "image") return;
+  e.stopPropagation();
 
-    startWidth = watermarkImg.offsetWidth;
-    startHeight = watermarkImg.offsetHeight;
-  });
-}
+  isResizing = true;
+  imgActive = false;
+  active = false;
+
+  startX = e.clientX;
+  startWidth = watermarkImg.offsetWidth;
+  startHeight = watermarkImg.offsetHeight;
+});
 
 document.addEventListener("mousemove", (e) => {
   if (!isResizing) return;
 
   let dx = e.clientX - startX;
-  let dy = e.clientY - startY;
 
   let newWidth = startWidth + dx;
-  let newHeight = startHeight + dy;
 
-  // giữ tỉ lệ ảnh
+  if (newWidth < 20) return;
+
   const ratio = startWidth / startHeight;
-  newHeight = newWidth / ratio;
+  let newHeight = newWidth / ratio;
 
   watermarkImg.style.width = newWidth + "px";
   watermarkImg.style.height = newHeight + "px";
+
+  const percent = (newWidth / imageElement.width) * 100;
+
+  imageSizeSlider.value = percent;
+  imageTextSizeSlider.value = Math.round(percent);
 });
 
 document.addEventListener("mouseup", () => {
   isResizing = false;
 });
 
+// document.addEventListener("mousemove", (e) => {
+//   if (!isResizing) return;
+
+//   let dx = e.clientX - startX;
+//   let dy = e.clientY - startY;
+
+//   let newWidth = startWidth + dx;
+//   let newHeight = startHeight + dy;
+
+//   // giữ tỉ lệ ảnh
+//   const ratio = startWidth / startHeight;
+//   newHeight = newWidth / ratio;
+
+//   watermarkImg.style.width = newWidth + "px";
+//   watermarkImg.style.height = newHeight + "px";
+// });
+
+document.addEventListener("mouseup", () => {
+  isResizing = false;
+});
+
 function setTranslate(xPos, yPos, el) {
+  let rotateValue = 0;
+
+  if (el === draggableImage) rotateValue = imgRotateValue;
+  if (el === draggableText) rotateValue = textRotateValue;
+
   el.style.transform =
-    "translate3d(" +
-    xPos +
-    "px, " +
-    yPos +
-    "px, 0) rotate(" +
-    inputRotate.value +
-    "deg)";
+    `translate3d(${xPos}px, ${yPos}px, 0) rotate(${rotateValue}deg)`;
 }
 
 // automatic wm
@@ -1248,7 +1480,8 @@ async function processImages() {
     alert("Chưa chọn folder đích!");
     return;
   }
-
+  //console.log("MODE:", mergeMode);
+  //console.log("VALUE:", mergeMode?.value);
   const total = driveImages.length;
   let count = 0;
 
@@ -1277,46 +1510,75 @@ async function processImages() {
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
 
-        canvas.width = img.width;
-        canvas.height = img.height;
+        const mode = mergeMode?.value || "normal";
 
-        ctx.drawImage(img, 0, 0);
+        const rect = watermarkImg.getBoundingClientRect();
+        const scale = img.width / output.offsetWidth;
 
-        if (watermarkImg.src) {
-          const wm = new Image();
-          wm.src = watermarkImg.src;
-          await new Promise(res => (wm.onload = res));
+        const wmWidth = rect.width * scale;
+        const wmHeight = rect.height * scale;
 
-          const rect = watermarkImg.getBoundingClientRect();
-          const parentRect = output.getBoundingClientRect();
+        if (mode === "horizontal" && watermarkImg.src) {
+          console.log("GHÉP NGANG");
 
-          const scaleX = canvas.width / output.offsetWidth;
-          const scaleY = canvas.height / output.offsetHeight;
+          canvas.width = img.width + wmWidth;
+          canvas.height = Math.max(img.height, wmHeight);
 
-          const x = rect.left - parentRect.left;
-          const y = rect.top - parentRect.top;
-          const w = rect.width;
-          const h = rect.height;
+          ctx.drawImage(img, 0, 0);
+          ctx.drawImage(watermarkImg, img.width, 0, wmWidth, wmHeight);
 
-          ctx.save();
-          ctx.globalAlpha = inputOpacity.value / 100;
+        } else if (mode === "vertical" && watermarkImg.src) {
+          console.log("GHÉP DỌC");
 
-          ctx.translate(
-            (x + w / 2) * scaleX,
-            (y + h / 2) * scaleY
-          );
+          canvas.width = Math.max(img.width, wmWidth);
+          canvas.height = img.height + wmHeight;
 
-          ctx.rotate((inputRotate.value * Math.PI) / 180);
+          ctx.drawImage(img, 0, 0);
+          ctx.drawImage(watermarkImg, 0, img.height, wmWidth, wmHeight);
 
-          ctx.drawImage(
-            wm,
-            (-w / 2) * scaleX,
-            (-h / 2) * scaleY,
-            w * scaleX,
-            h * scaleY
-          );
+        } else {
+          console.log("NORMAL");
 
-          ctx.restore();
+          canvas.width = img.width;
+          canvas.height = img.height;
+
+          ctx.drawImage(img, 0, 0);
+
+          if (watermarkImg.src) {
+            const parentRect = output.getBoundingClientRect();
+
+            const scaleX = canvas.width / output.offsetWidth;
+            const scaleY = canvas.height / output.offsetHeight;
+
+            const x = rect.left - parentRect.left;
+            const y = rect.top - parentRect.top;
+            const w = rect.width;
+            const h = rect.height;
+
+            ctx.save();
+            ctx.globalAlpha = inputOpacity.value / 100;
+
+            // ctx.translate(
+            //   (x + w / 2) * scaleX,
+            //   (y + h / 2) * scaleY
+            // );
+            ctx.translate(
+              Math.round(x + w / 2),
+              Math.round(y + h / 2)
+            );
+
+            ctx.rotate((inputRotate.value * Math.PI) / 180);
+
+            ctx.drawImage(
+              watermarkImg,
+              (-w / 2) * scaleX,
+              (-h / 2) * scaleY,
+              w * scaleX,
+              h * scaleY
+            );
+
+            ctx.restore();
+          }
         }
 
         const blobOut = await new Promise(res =>
@@ -1347,7 +1609,7 @@ async function processImages() {
   const workers = Array.from({ length: CONCURRENCY }, () => worker());
   await Promise.all(workers);
 
-  progressText.innerText = "✅ Hoàn thành!";
+  progressText.innerText = "Hoàn thành!";
   setTimeout(() => {
     progressWrapper.style.display = "none";
   }, 1500);
@@ -1365,4 +1627,38 @@ window.addEventListener("load", function () {
     );
     document.head.appendChild(script);
   }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  resizeHandle.style.width = "20px";
+  resizeHandle.style.height = "20px";
+  resizeHandle.style.background = "red";
+  resizeHandle.style.position = "absolute";
+  resizeHandle.style.right = "0px";
+  resizeHandle.style.bottom = "0px";
+  resizeHandle.style.cursor = "nwse-resize";
+  resizeHandle.style.zIndex = "9999";
+});
+
+watermarkImg.addEventListener("mousedown", () => {
+  selected = "image";
+
+  const percent =
+    (watermarkImg.offsetWidth / imageElement.offsetWidth) * 100;
+  updateSelectionUI();
+  updateSizeUI(percent);
+  updateRotateUI(imgRotateValue);
+  updateOpacityUI(imgOpacityValue);
+});
+
+text.addEventListener("mousedown", () => {
+  selected = "text";
+
+  const fontSize = parseFloat(getComputedStyle(text).fontSize);
+
+  const percent = (fontSize / 36) * 100;
+  updateSelectionUI();
+  updateSizeUI(percent);
+  updateRotateUI(textRotateValue);
+  updateOpacityUI(textOpacityValue);
 });
