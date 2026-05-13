@@ -18,6 +18,12 @@
         Import Image
       </label>
     </div>
+    <div class="mb-4" style="display:none">
+      <label class="flex items-center text-sm font-medium text-gray-700">
+        <input type="checkbox" id="fit-image-main" class="mr-2" />
+        Scale ảnh Full w-h
+      </label>
+    </div>
     <div class="mb-4">
     <button id="open-picker" class="mt-2 w-full bg-blue-500 text-white p-2 rounded">
       Load ảnh từ Drive
@@ -168,7 +174,7 @@
     </div>
     <div class="mb-4">
     <label class="block text-sm font-medium text-gray-700">
-      Kích watermark (chọn đối tượng để chỉnh)
+      Kích thước watermark (Object)
     </label>
     <div class="flex items-center mt-1">
         <input
@@ -281,10 +287,8 @@
       id="output"
       class="flex border border-gray-300 shadow rounded-xl w-full aspect-[800/550] overflow-hidden lg:w-[800px] touch-none"
     >
-      <div id="canvas" class="flex relative justify-center items-center w-full">
-        <img
-          id="image"
-        />
+      <div id="canvas" class="flex relative justify-center items-center w-full h-full">
+        <img id="image" class="absolute inset-0 w-full h-full object-cover object-center"/>
         <div id="draggable-image" class="absolute">
         <img id="watermark-img" class="pointer-events-auto"/>
         <div id="resize-handle"></div>

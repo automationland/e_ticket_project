@@ -133,6 +133,10 @@ module.exports = function (eleventyConfig) {
     "src/_includes/css/app.css": "./css/app.css",
   });
 
+  eleventyConfig.addPassthroughCopy({
+    "src/_includes/css/app.css": "./css/tiennvo.css",
+  });
+
   eleventyConfig.addShortcode("image", shortcodes.image);
 
   eleventyConfig.addLayoutAlias("base", "layouts/base.njk");

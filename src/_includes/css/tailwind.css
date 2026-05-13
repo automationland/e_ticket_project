@@ -43,6 +43,10 @@ a {
   @apply z-40 !important;
 }
 
+#canvas {
+  overflow: hidden;
+}
+
 @media (min-width: 1208px) {
   #as-seen-in {
     margin-top: 0;
