@@ -54,6 +54,7 @@ let textRotateValue = 0;
 let imgOpacityValue = 100;
 let textOpacityValue = 100;
 let prevImageState = null;
+let watermarkState = null;
 
 const CLIENT_ID = "958588556695-jqvdsjo4qm7dqi1im5ptq8loosiu3h50.apps.googleusercontent.com";
 const API_KEY = "AIzaSyDcAF2RDDMEIPL7wW-hQBJ-Vm3vGaseZL8";
@@ -64,6 +65,8 @@ let mergeMode;
 window.addEventListener("DOMContentLoaded", () => {
   mergeMode = document.getElementById("merge-mode");
 });
+
+const fitImageMain = document.querySelector("#fit-image-main");
 const progressWrapper = document.getElementById("progress-wrapper");
 const progressBar = document.getElementById("progress-bar");
 const progressText = document.getElementById("progress-text");
@@ -111,6 +114,49 @@ window.addEventListener("resize", () => {
   imageElement.width = img.width * ratio;
   imageElement.height = img.height * ratio;
 });
+
+fitImageMain.addEventListener("change", function () {
+  if (!img.src) return;
+  img.onload();
+});
+
+//fit ảnh gốc full w-h
+function applyMainImageFit() {
+  if (!img.src) return;
+
+  const containerWidth = output.offsetWidth;
+  const containerHeight = output.offsetHeight;
+
+  const imgWidth = img.naturalWidth;
+  const imgHeight = img.naturalHeight;
+
+  let scale;
+
+  if (fitImageMain.checked) {
+    scale = Math.max(
+      containerWidth / imgWidth,
+      containerHeight / imgHeight
+    );
+  } else {
+    scale = Math.min(
+      containerWidth / imgWidth,
+      containerHeight / imgHeight
+    );
+  }
+
+  const newWidth = imgWidth * scale;
+  const newHeight = imgHeight * scale;
+
+  imageElement.style.width = newWidth + "px";
+  imageElement.style.height = newHeight + "px";
+  const offsetX = (containerWidth - newWidth) / 2;
+  const offsetY = (containerHeight - newHeight) / 2;
+
+  imageElement.style.position = "absolute";
+  imageElement.style.left = offsetX + "px";
+  imageElement.style.top = offsetY + "px";
+}
+//
 
 // image section
 img.addEventListener("load", function () {
@@ -250,7 +296,7 @@ inputFile.addEventListener("change", function (e) {
   if (!validateImage(e.target.files[0])) {
     return;
   }
-
+  saveWatermarkState();
   fileName = this.value.split("\\").pop();
   inputFile.nextElementSibling.innerHTML = `<span id="file-name">${fileName}</span>`;
 
@@ -266,27 +312,50 @@ inputFile.addEventListener("change", function (e) {
   img.onload = function () {
     imageElement.src = img.src;
 
-    const maxWidth = output.offsetWidth;
-    const maxHeight = 500;
+    // const containerWidth = output.offsetWidth;
+    // const containerHeight = 500;
 
-    const ratio = Math.min(
-      maxWidth / img.width,
-      maxHeight / img.height
-    );
+    // const imgWidth = img.width;
+    // const imgHeight = img.height;
 
-    const displayWidth = img.width * ratio;
-    const displayHeight = img.height * ratio;
-    canvasElement.style.width = displayWidth + "px";
-    canvasElement.style.height = displayHeight + "px";
+    // let scale;
 
-    imageElement.style.width = displayWidth + "px";
-    imageElement.style.height = displayHeight + "px";
+ 
+    // if (fitImageMain.checked) {
+    //   // COVER (full khung)
+    //   scale = Math.max(
+    //     containerWidth / imgWidth,
+    //     containerHeight / imgHeight
+    //   );
+    // } else {
+    //   // CONTAIN (fit)
+    //   scale = Math.max(
+    //     containerWidth / imgWidth,
+    //     containerHeight / imgHeight
+    //   );
+    // }
 
-    setTranslate(0, 0, draggableText);
-    setTranslate(0, 0, draggableImage);
+    // const displayWidth = imgWidth * scale;
+    // const displayHeight = imgHeight * scale;
+
+    // // canvasElement.style.width = containerWidth + "px";
+    // // canvasElement.style.height = containerHeight + "px";
+
+    // imageElement.style.width = displayWidth + "px";
+    // imageElement.style.height = displayHeight + "px";
+
+ 
+    // const offsetX = (containerWidth - displayWidth) / 2;
+    // const offsetY = (containerHeight - displayHeight) / 2;
+
+    // imageElement.style.position = "absolute";
+    // imageElement.style.left = offsetX + "px";
+    // imageElement.style.top = offsetY + "px";
   };
 };
 });
+
+
 
 inputFile2.addEventListener("change", function (e) {
   const file = e.target.files[0];
@@ -910,131 +979,114 @@ async function loadDriveImages(folderId) {
 
 let count = 0;
 
-async function processImages() {
-  if (!targetFolderId) {
-    alert("Chưa chọn folder đích!");
-    return;
-  }
-  // console.log("MODE:", mergeMode);
-  // console.log("VALUE:", mergeMode?.value);
-  if (watermarkImg.src && !watermarkImg.complete) {
-  await new Promise(res => {
-    watermarkImg.onload = res;
-  });
-  }
-  for (const file of driveImages) {
-    try {
-      const blob = await fetch(
-        `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
-        {
-          headers: {
-            Authorization: "Bearer " + accessToken,
-          },
-        }
-      ).then(r => r.blob());
+// async function processImages() {
+//   if (!targetFolderId) {
+//     alert("Chưa chọn folder đích!");
+//     return;
+//   }
 
-      const img = await createImageBitmap(blob);
+//   const total = driveImages.length;
+//   let count = 0;
+//   progressWrapper.style.display = "block";
+//   progressBar.style.width = "0%";
+//   progressText.innerText = "Bắt đầu...";
 
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
+//   for (const file of driveImages) {
+//     try {
+//       // 1. Load ảnh từ Drive vào imageElement y như inputFile
+//       const blob = await fetch(
+//         `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media&supportsAllDrives=true`,
+//         { headers: { Authorization: "Bearer " + accessToken } }
+//       ).then(r => r.blob());
 
-      const mode = mergeMode.value;
+//       const url = URL.createObjectURL(blob);
 
-      // load watermark
-      let wm = null;
-      if (watermarkImg.src) {
-        wm = new Image();
-        wm.src = watermarkImg.src;
-        await new Promise(res => (wm.onload = res));
-      }
+//       // Chờ ảnh load xong và apply đúng như inputFile listener
+//       await new Promise((res) => {
+//         const tempImg = new Image();
+//         tempImg.src = url;
+//         tempImg.onload = () => {
+//           imageElement.src = url;
+//           img.src = url; // cập nhật img object để scale đúng
 
-      if (mode === "horizontal" && wm) {
-        //GHÉP NGANG
-        console.log("horizontal");
-        const rect = watermarkImg.getBoundingClientRect();
-        const wmWidth = rect.width;
-        const wmHeight = rect.height;
+//           const containerWidth = output.offsetWidth;
+//           const containerHeight = output.offsetHeight;
+//           const imgWidth = tempImg.naturalWidth;
+//           const imgHeight = tempImg.naturalHeight;
 
-        // scale theo ảnh gốc
-        const scale = img.width / imageElement.width;
-        const realWmWidth = wmWidth * scale;
-        const realWmHeight = wmHeight * scale;
-        canvas.width = img.width + realWmWidth;
-        canvas.height = Math.max(img.height, realWmHeight);
+//           // Cover: fill đầy khung
+//           const scale = Math.max(
+//             containerWidth / imgWidth,
+//             containerHeight / imgHeight
+//           );
 
-        // vẽ ảnh gốc
-        ctx.drawImage(img, 0, 0);
-        ctx.drawImage(wm, img.width, 0, realWmWidth, realWmHeight);
+//           const displayWidth = imgWidth * scale;
+//           const displayHeight = imgHeight * scale;
 
-      } else if (mode === "vertical" && wm) {
-        //GHÉP DỌC
-        console.log("vertical");
-        canvas.width = Math.max(img.width, wm.width);
-        canvas.height = img.height + wm.height;
+//           imageElement.style.width = displayWidth + "px";
+//           imageElement.style.height = displayHeight + "px";
+//           imageElement.style.position = "absolute";
+//           imageElement.style.left = ((containerWidth - displayWidth) / 2) + "px";
+//           imageElement.style.top = ((containerHeight - displayHeight) / 2) + "px";
 
-        ctx.drawImage(img, 0, 0);
+//           canvasElement.style.width = containerWidth + "px";
+//           canvasElement.style.height = containerHeight + "px";
 
-        // căn giữa watermark theo chiều ngang
-        const x = (canvas.width - wm.width) / 2;
-        ctx.drawImage(wm, x, img.height);
+//           // Chờ render xong
+//           requestAnimationFrame(() => requestAnimationFrame(res));
+//         };
+//       });
 
-      } else {
-        console.log("normal");
-        canvas.width = img.width;
-        canvas.height = img.height;
+//       // 2. Dùng đúng logic html2canvas của nút Download
+//       resizeHandle.style.display = "none";
+//       textWrapper.classList.remove("outline");
+//       rotateButton.classList.add("hidden");
 
-        ctx.drawImage(img, 0, 0);
+//       const w = Math.round(canvasElement.getBoundingClientRect().width);
+//       const h = Math.round(canvasElement.getBoundingClientRect().height);
+//       canvasElement.style.width = w + "px";
+//       canvasElement.style.height = h + "px";
 
-        if (watermarkImg.src) {
-          const rect = watermarkImg.getBoundingClientRect();
-          const parentRect = canvasElement.getBoundingClientRect();
+//       const scale = img.naturalWidth / w;
 
-          const scaleX = canvas.width / parentRect.width;
-          const scaleY = canvas.height / parentRect.height;
+//       const capturedCanvas = await html2canvas(canvasElement, {
+//         scale: scale,
+//         allowTaint: true,
+//         useCORS: true,
+//         scrollX: -window.scrollX,
+//         scrollY: -window.scrollY,
+//         windowWidth: document.documentElement.offsetWidth,
+//         windowHeight: document.documentElement.offsetHeight,
+//       });
 
-          // const x = (rect.left - parentRect.left) * scaleX;
-          // const y = (rect.top - parentRect.top) * scaleY;
-          const x = Math.round((rect.left - parentRect.left) * scaleX);
-          const y = Math.round((rect.top - parentRect.top) * scaleY);
-          const w = rect.width * scaleX;
-          const h = rect.height * scaleY;
+//       // 3. Restore UI
+//       resizeHandle.style.display = "block";
+//       textWrapper.classList.add("outline");
+//       rotateButton.classList.remove("hidden");
 
-          const angle = (inputRotate.value * Math.PI) / 180;
+//       // 4. Upload lên Drive
+//       const blobOut = await new Promise(res =>
+//         capturedCanvas.toBlob(res, "image/png")
+//       );
 
-          ctx.save();
-          ctx.globalAlpha = inputOpacity.value / 100;
+//       await uploadToDrive(blobOut, "wm_" + file.name, targetFolderId);
 
-          //ctx.translate(x + w / 2, y + h / 2);
-          ctx.translate(
-            Math.round(x + w / 2),
-            Math.round(y + h / 2)
-          );
-          ctx.rotate(angle);
+//       count++;
+//       const percent = Math.round((count / total) * 100);
+//       progressBar.style.width = percent + "%";
+//       progressBar.innerText = percent + "%";
+//       progressText.innerText = `Đang xử lý ${count}/${total}`;
 
-          ctx.drawImage(wm, -w / 2, -h / 2, w, h);
+//       URL.revokeObjectURL(url);
 
-          ctx.restore();
-        }
-      }
-      console.log(watermarkImg.complete, watermarkImg.naturalWidth);
-      const blobOut = await new Promise(res =>
-        canvas.toBlob(res, "image/png")
-      );
+//     } catch (err) {
+//       console.error("Lỗi:", file.name, err);
+//     }
+//   }
 
-      await uploadToDrive(
-        blobOut,
-        "wm_" + file.name,
-        targetFolderId
-      );
-      // count++;
-      // console.log(`Done ${count}/${driveImages.length}`);
-    } catch (err) {
-      console.error("Lỗi:", file.name, err);
-    }
-  }
-
-  alert("Done");
-}
+//   progressText.innerText = "Hoàn thành!";
+//   setTimeout(() => { progressWrapper.style.display = "none"; }, 1500);
+// }
 
 async function uploadToDrive(blob, fileName, folderId) {
   const metadata = {
@@ -1459,10 +1511,15 @@ function updatePosition() {
 
 img.onload = function () {
   imageElement.src = img.src;
-
-  // set size thật của canvas
-  // canvasElement.style.width = img.naturalWidth + "px";
-  // canvasElement.style.height = img.naturalHeight + "px";
+  // imageElement.style.position = "absolute";
+  // imageElement.style.top = "0";
+  // imageElement.style.left = "0";
+  // imageElement.style.width = "100%";
+  // imageElement.style.height = "100%";
+  // imageElement.style.objectFit = "cover";
+  // canvasElement.style.width = "100%";
+  // canvasElement.style.height = "100%";
+  // canvasElement.style.position = "relative";
 };
 
 //progress bar
@@ -1480,8 +1537,7 @@ async function processImages() {
     alert("Chưa chọn folder đích!");
     return;
   }
-  //console.log("MODE:", mergeMode);
-  //console.log("VALUE:", mergeMode?.value);
+
   const total = driveImages.length;
   let count = 0;
 
@@ -1489,130 +1545,95 @@ async function processImages() {
   progressBar.style.width = "0%";
   progressText.innerText = "Bắt đầu...";
 
-  let index = 0;
+  for (const file of driveImages) {
+    try {
+      // 1. Fetch ảnh từ Drive
+      const blob = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media&supportsAllDrives=true`,
+        { headers: { Authorization: "Bearer " + accessToken } }
+      ).then(r => r.blob());
 
-  async function worker() {
-    while (index < driveImages.length) {
-      const file = driveImages[index++];
-      
-      try {
-        const blob = await fetch(
-          `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media&supportsAllDrives=true`,
-          {
-            headers: {
-              Authorization: "Bearer " + accessToken,
-            },
-          }
-        ).then(r => r.blob());
+      const url = URL.createObjectURL(blob);
 
-        const img = await createImageBitmap(blob);
+      // 2. Load vào imageElement y hệt upload thường, chờ render xong
+      await new Promise((res) => {
+        imageElement.onload = () => {
+          // Chờ 2 frame để browser render xong
+          requestAnimationFrame(() => requestAnimationFrame(res));
+        };
+        imageElement.src = url;
+      });
 
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d");
+      // 3. Dùng đúng logic của nút Download
+      resizeHandle.style.display = "none";
+      textWrapper.classList.remove("outline");
+      rotateButton.classList.add("hidden");
 
-        const mode = mergeMode?.value || "normal";
+      const w = Math.round(canvasElement.getBoundingClientRect().width);
+      const h = Math.round(canvasElement.getBoundingClientRect().height);
+      canvasElement.style.width = w + "px";
+      canvasElement.style.height = h + "px";
 
-        const rect = watermarkImg.getBoundingClientRect();
-        const scale = img.width / output.offsetWidth;
+      const scale = imageElement.naturalWidth / w;
 
-        const wmWidth = rect.width * scale;
-        const wmHeight = rect.height * scale;
+      const capturedCanvas = await html2canvas(canvasElement, {
+        scale: scale,
+        allowTaint: true,
+        useCORS: true,
+        scrollX: -window.scrollX,
+        scrollY: -window.scrollY,
+        windowWidth: document.documentElement.offsetWidth,
+        windowHeight: document.documentElement.offsetHeight,
+      });
 
-        if (mode === "horizontal" && watermarkImg.src) {
-          console.log("GHÉP NGANG");
+      // Reset canvas size
+      canvasElement.style.width = "";
+      canvasElement.style.height = "";
 
-          canvas.width = img.width + wmWidth;
-          canvas.height = Math.max(img.height, wmHeight);
+      // Restore UI
+      resizeHandle.style.display = "block";
+      textWrapper.classList.add("outline");
+      rotateButton.classList.remove("hidden");
 
-          ctx.drawImage(img, 0, 0);
-          ctx.drawImage(watermarkImg, img.width, 0, wmWidth, wmHeight);
+      // 4. Upload lên Drive
+      const blobOut = await new Promise(res =>
+        capturedCanvas.toBlob(res, "image/png")
+      );
 
-        } else if (mode === "vertical" && watermarkImg.src) {
-          console.log("GHÉP DỌC");
+      await uploadToDrive(blobOut, "wm_" + file.name, targetFolderId);
 
-          canvas.width = Math.max(img.width, wmWidth);
-          canvas.height = img.height + wmHeight;
+      URL.revokeObjectURL(url);
 
-          ctx.drawImage(img, 0, 0);
-          ctx.drawImage(watermarkImg, 0, img.height, wmWidth, wmHeight);
+      // Update progress
+      count++;
+      const percent = Math.round((count / total) * 100);
+      progressBar.style.width = percent + "%";
+      progressBar.innerText = percent + "%";
+      progressText.innerText = `Đang xử lý ${count}/${total}`;
 
-        } else {
-          console.log("NORMAL");
-
-          canvas.width = img.width;
-          canvas.height = img.height;
-
-          ctx.drawImage(img, 0, 0);
-
-          if (watermarkImg.src) {
-            const parentRect = output.getBoundingClientRect();
-
-            const scaleX = canvas.width / output.offsetWidth;
-            const scaleY = canvas.height / output.offsetHeight;
-
-            const x = rect.left - parentRect.left;
-            const y = rect.top - parentRect.top;
-            const w = rect.width;
-            const h = rect.height;
-
-            ctx.save();
-            ctx.globalAlpha = inputOpacity.value / 100;
-
-            // ctx.translate(
-            //   (x + w / 2) * scaleX,
-            //   (y + h / 2) * scaleY
-            // );
-            ctx.translate(
-              Math.round(x + w / 2),
-              Math.round(y + h / 2)
-            );
-
-            ctx.rotate((inputRotate.value * Math.PI) / 180);
-
-            ctx.drawImage(
-              watermarkImg,
-              (-w / 2) * scaleX,
-              (-h / 2) * scaleY,
-              w * scaleX,
-              h * scaleY
-            );
-
-            ctx.restore();
-          }
-        }
-
-        const blobOut = await new Promise(res =>
-          canvas.toBlob(res, "image/png")
-        );
-
-        await uploadToDrive(
-          blobOut,
-          "wm_" + file.name,
-          targetFolderId
-        );
-
-        // update progress
-        count++;
-        const percent = Math.round((count / total) * 100);
-
-        progressBar.style.width = percent + "%";
-        progressBar.innerText = percent + "%";
-        progressText.innerText = `Đang xử lý ${count}/${total}`;
-
-      } catch (err) {
-        console.error("Lỗi:", file.name, err);
-      }
+    } catch (err) {
+      console.error("Lỗi:", file.name, err);
     }
   }
 
-  // chạy nhiều worker cùng lúc
-  const workers = Array.from({ length: CONCURRENCY }, () => worker());
-  await Promise.all(workers);
-
   progressText.innerText = "Hoàn thành!";
-  setTimeout(() => {
-    progressWrapper.style.display = "none";
-  }, 1500);
+  setTimeout(() => { progressWrapper.style.display = "none"; }, 1500);
+}
+
+function saveWatermarkState() {
+  if (!watermarkImg.src) return;
+
+  const parentRect = output.getBoundingClientRect();
+  const rect = watermarkImg.getBoundingClientRect();
+
+  watermarkState = {
+    x: (rect.left - parentRect.left) / parentRect.width,
+    y: (rect.top - parentRect.top) / parentRect.height,
+    w: rect.width / parentRect.width,
+    h: rect.height / parentRect.height,
+    rotate: imgRotateValue,
+    opacity: imgOpacityValue,
+  };
 }
 
 window.addEventListener("load", function () {
