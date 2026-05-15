@@ -22,6 +22,21 @@
                     <span class="text-xs font-black text-gray-400 uppercase tracking-widest">Ảnh {{ id }}</span>
                 </div>
                 <div class="flex gap-2">
+                    <select
+                        class="ratio-select hidden text-xs font-bold text-gray-500 border border-gray-200 rounded-md p-1.5 outline-none focus:border-blue-500 bg-white"
+                        data-id="{{ id }}">
+                        <option value="NaN">Tự do</option>
+                        <option value="1">1:1 (Vuông)</option>
+                        <option value="1.3333333333333333">4:3</option>
+                        <option value="1.7777777777777777">16:9</option>
+                        <option value="0.75">3:4 (Dọc)</option>
+                        <option value="0.5625">9:16 (Story)</option>
+                    </select>
+                    <button
+                        class="reset-btn p-2 bg-gray-100 hover:bg-yellow-100 rounded-full transition-colors text-yellow-600"
+                        data-id="{{ id }}" title="Khôi phục ảnh gốc">
+                        <i class="ri-refresh-line font-bold"></i>
+                    </button>
                     <button
                         class="cancel-crop-btn hidden p-2 bg-gray-100 hover:bg-red-100 rounded-full transition-colors text-red-500"
                         data-id="{{ id }}" title="Hủy cắt">
@@ -51,11 +66,12 @@
                         data-id="{{ id }}">
                         <i class="ri-close-line font-bold"></i>
                     </button>
-                    
+
                     <!-- Thay object-cover bằng object-contain và gỡ bỏ w-full/h-full nếu cần -->
-<!-- Bỏ các class ép kích thước, để ảnh tự do căn chỉnh theo zoom/pan -->
-<!-- Thay object-cover bằng object-contain -->
-<img class="block w-full h-full object-contain transition-all duration-200" id="preview-img-{{ id }}">
+                    <!-- Bỏ các class ép kích thước, để ảnh tự do căn chỉnh theo zoom/pan -->
+                    <!-- Thay object-cover bằng object-contain -->
+                    <img class="block w-full h-full object-contain transition-all duration-200"
+                        id="preview-img-{{ id }}">
                 </div>
 
                 <div class="info-text text-center text-gray-400 group-hover:text-blue-500">
