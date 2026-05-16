@@ -65,6 +65,14 @@ class ImageMergerApp {
         };
       }
 
+      const resetBtn = document.querySelector(`.reset-btn[data-id="${id}"]`);
+      if (resetBtn) {
+        resetBtn.onclick = (e) => {
+          e.stopPropagation();
+          this.undoCrop(id);
+        };
+      }
+
       // 2. LOGIC XOAY (Đồng bộ Nút bấm, Slider và Ô nhập số)
       const rotateSlider = document.querySelector(
         `.rotate-slider[data-id="${id}"]`,
@@ -78,6 +86,10 @@ class ImageMergerApp {
         this.state[`img${id}`].rotation = val;
         if (rotateSlider) rotateSlider.value = val;
         if (rotateInput) rotateInput.value = val;
+        if (this.state[`img${id}`].cropper) {
+          // Báo cho thư viện Cropper xoay khung ảnh
+          this.state[`img${id}`].cropper.rotateTo(val);
+        } else 
         this.updatePreviewTransform(id);
       };
 
@@ -168,6 +180,19 @@ class ImageMergerApp {
           e.stopPropagation();
           this.cancelCrop(id);
         };
+
+      const ratioSelect = document.querySelector(
+        `.ratio-select[data-id="${id}"]`,
+      );
+      if (ratioSelect) {
+        ratioSelect.onchange = (e) => {
+          const currentCropper = this.state[`img${id}`].cropper;
+          // Nếu Cropper đang mở, cập nhật tỷ lệ ngay lập tức
+          if (currentCropper) {
+            currentCropper.setAspectRatio(parseFloat(e.target.value));
+          }
+        };
+      }
     });
 
     // SỰ KIỆN CHUỘT TOÀN CỤC
@@ -257,59 +282,65 @@ class ImageMergerApp {
     if (!imgEl || !this.state[`img${id}`].data) return;
 
     const btn = document.querySelector(`.crop-btn[data-id="${id}"]`);
-    const cancelBtn = document.querySelector(`.cancel-crop-btn[data-id="${id}"]`);
-    
-    // Kiểm tra xem có menu chọn tỷ lệ không, nếu không mặc định là NaN (tự do)
+    const cancelBtn = document.querySelector(
+      `.cancel-crop-btn[data-id="${id}"]`,
+    );
+
+    // Lấy thẻ select tỷ lệ ra
     const ratioEl = document.querySelector(`.ratio-select[data-id="${id}"]`);
     const ratio = ratioEl ? parseFloat(ratioEl.value) : NaN;
 
     if (this.state[`img${id}`].cropper) {
-        // TRƯỜNG HỢP: ĐANG MỞ -> NHẤN ĐỂ XÁC NHẬN CẮT
-        const croppedCanvas = this.state[`img${id}`].cropper.getCroppedCanvas();
-        if (croppedCanvas) {
-            const newImg = new Image();
-            newImg.onload = () => {
-                this.state[`img${id}`].data = newImg;
-                imgEl.src = newImg.src;
-                
-                // Giải phóng cropper
-                this.state[`img${id}`].cropper.destroy();
-                this.state[`img${id}`].cropper = null;
-                
-                // Reset lại các thông số biến đổi về 0 sau khi cắt để ảnh hiển thị đúng tâm
-                this.state[`img${id}`].x = 0;
-                this.state[`img${id}`].y = 0;
-                this.state[`img${id}`].rotation = 0;
-                this.state[`img${id}`].zoom = 1;
-                
-                this.updatePreviewTransform(id);
-                btn.innerHTML = '<i class="ri-crop-2-line font-bold"></i>';
-                btn.classList.remove('bg-green-500', 'text-white');
-                cancelBtn.classList.add("hidden");
-            };
-            newImg.src = croppedCanvas.toDataURL("image/png");
-        }
-    } else {
-        // TRƯỜNG HỢP: CHƯA MỞ -> KHỞI TẠO CROPPER
-        // QUAN TRỌNG: Phải reset transform tạm thời để Cropper tính toán đúng vị trí
-        imgEl.style.transform = 'none';
+      // TRƯỜNG HỢP: ĐANG MỞ -> NHẤN ĐỂ XÁC NHẬN CẮT
+      const croppedCanvas = this.state[`img${id}`].cropper.getCroppedCanvas();
+      if (croppedCanvas) {
+        const newImg = new Image();
+        newImg.onload = () => {
+          this.state[`img${id}`].data = newImg;
+          imgEl.src = newImg.src;
 
-        this.state[`img${id}`].cropper = new Cropper(imgEl, {
-            aspectRatio: ratio,
-            viewMode: 1, // Thay đổi thành 1 để khung cắt luôn nằm trong ảnh
-            dragMode: "move",
-            autoCropArea: 0.8,
-            checkOrientation: false, // Tránh xung đột xoay
-            ready: () => {
-                // Khi cropper sẵn sàng, ẩn thông báo info-text nếu cần
-            }
-        });
-        
-        btn.innerHTML = '<i class="ri-check-line font-bold text-lg"></i>';
-        btn.classList.add('bg-green-500', 'text-white'); // Đổi màu để user biết đang mode "Xác nhận"
-        cancelBtn.classList.remove("hidden");
+          // Giải phóng cropper
+          this.state[`img${id}`].cropper.destroy();
+          this.state[`img${id}`].cropper = null;
+
+          // Reset lại các thông số biến đổi về 0 sau khi cắt để ảnh hiển thị đúng tâm
+          this.state[`img${id}`].x = 0;
+          this.state[`img${id}`].y = 0;
+          this.state[`img${id}`].rotation = 0;
+          this.state[`img${id}`].zoom = 1;
+
+          this.updatePreviewTransform(id);
+          btn.innerHTML = '<i class="ri-crop-2-line font-bold"></i>';
+          btn.classList.remove("bg-green-500", "text-white");
+          cancelBtn.classList.add("hidden");
+          
+          if (ratioEl) ratioEl.classList.add("hidden");
+        };
+        newImg.src = croppedCanvas.toDataURL("image/png");
+      }
+    } else {
+      // TRƯỜNG HỢP: CHƯA MỞ -> KHỞI TẠO CROPPER
+      // QUAN TRỌNG: Phải reset transform tạm thời để Cropper tính toán đúng vị trí
+      imgEl.style.transform = "none";
+
+      this.state[`img${id}`].cropper = new Cropper(imgEl, {
+        aspectRatio: ratio,
+        viewMode: 1, 
+        dragMode: "move",
+        autoCropArea: 1,
+        checkOrientation: false, 
+        ready: () => {
+          // Khi cropper sẵn sàng, ẩn thông báo info-text nếu cần
+        },
+      });
+
+      btn.innerHTML = '<i class="ri-check-line font-bold text-lg"></i>';
+      btn.classList.add("bg-green-500", "text-white"); 
+      cancelBtn.classList.remove("hidden");
+    
+      if (ratioEl) ratioEl.classList.remove("hidden");
     }
-}
+  }
 
   cancelCrop(id) {
     if (this.state[`img${id}`].cropper) {
@@ -320,12 +351,55 @@ class ImageMergerApp {
       document
         .querySelector(`.cancel-crop-btn[data-id="${id}"]`)
         .classList.add("hidden");
+      const ratioSelect = document.querySelector(`.ratio-select[data-id="${id}"]`);
+      if (ratioSelect) ratioSelect.classList.add("hidden");
     }
   }
 
+  undoCrop(id) {
+    const imgState = this.state[`img${id}`];
+    
+    // Nếu không có ảnh hoặc chưa lưu ảnh gốc thì bỏ qua
+    if (!imgState.data || !imgState.originalData) return;
+
+    // 1. Trả lại dữ liệu ảnh gốc
+    imgState.data = imgState.originalData;
+
+    // 2. Cập nhật lại UI thẻ img
+    const imgEl = document.getElementById(`preview-img-${id}`);
+    imgEl.src = imgState.originalData.src;
+
+    // 3. Reset các thông số vị trí, zoom, xoay về mặc định
+    imgState.x = 0;
+    imgState.y = 0;
+    imgState.rotation = 0;
+    
+    // Reset thanh slider Zoom, Xoay trên UI
+    this.updateZoom(id, 1, "reset");
+    const rotateSlider = document.querySelector(`.rotate-slider[data-id="${id}"]`);
+    const rotateInput = document.getElementById(`rotate-input-${id}`);
+    if (rotateSlider) rotateSlider.value = 0;
+    if (rotateInput) rotateInput.value = 0;
+
+    this.updatePreviewTransform(id);
+    
+    // Nếu đang bật chế độ cắt thì tắt nó đi
+    if (imgState.cropper) {
+      this.cancelCrop(id);
+    }
+    
+    // Báo cho người dùng biết đã thành công
+    this.showToast("Đã khôi phục ảnh về trạng thái gốc!", "success");
+  }
+
   removeImage(id) {
+    if (this.state[`img${id}`].cropper) {
+      this.state[`img${id}`].cropper.destroy();
+    }
+
     this.state[`img${id}`] = {
       data: null,
+      originalData: null,
       rotation: 0,
       zoom: 1,
       cropper: null,
@@ -359,6 +433,7 @@ class ImageMergerApp {
       const img = new Image();
       img.onload = () => {
         this.state[`img${id}`].data = img;
+        this.state[`img${id}`].originalData = img;
         this.state[`img${id}`].x = 0;
         this.state[`img${id}`].y = 0;
         this.updateZoom(id, 1, "reset");
@@ -371,9 +446,7 @@ class ImageMergerApp {
     reader.readAsDataURL(file);
   }
 
-  // ... (các phần constructor và init giữ nguyên)
-
-getProcessedCanvas(id) {
+  getProcessedCanvas(id) {
     const imgObj = this.state[`img${id}`];
     const { data: img, rotation, zoom, x, y, brightness, contrast } = imgObj;
 
@@ -388,93 +461,98 @@ getProcessedCanvas(id) {
     const angleRad = (rotation * Math.PI) / 180;
     const absCos = Math.abs(Math.cos(angleRad));
     const absSin = Math.abs(Math.sin(angleRad));
-    
+
     const canvasW = origW * absCos + origH * absSin;
     const canvasH = origW * absSin + origH * absCos;
 
     tempCanvas.width = canvasW;
     tempCanvas.height = canvasH;
 
-    tCtx.fillStyle = "#ffffff"; // Sơ đồ luôn cần nền trắng
+    tCtx.fillStyle = "#ffffff"; 
     tCtx.fillRect(0, 0, canvasW, canvasH);
 
     tCtx.translate(canvasW / 2, canvasH / 2);
     tCtx.rotate(angleRad);
     tCtx.scale(zoom, zoom);
-    
+
     // x, y từ UI cần được scale tương ứng với kích thước thật
-    tCtx.translate(x, y); 
+    tCtx.translate(x, y);
+    tCtx.filter = `brightness(${brightness}%) contrast(${contrast}%)`;
 
     tCtx.drawImage(img, -origW / 2, -origH / 2, origW, origH);
+    tCtx.filter = "none";
 
     return tempCanvas;
-}
+  }
 
-async merge() {
+  async merge() {
     const { img1, img2, mode } = this.state;
 
-    // --- BẮT ĐẦU KIỂM TRA ĐIỀU KIỆN ---
-    
-    // Trường hợp 1: Không có tấm ảnh nào
-    if (!img1.data && !img2.data) {
-        this.showToast("Bạn chưa tải ảnh nào lên cả!"); // Thay alert
+    if (img1.cropper || img2.cropper) {
+        this.showToast("Vui lòng hoàn tất việc cắt ảnh (bấm dấu tick xanh) trước khi ghép!", "error");
         return;
     }
 
+    if (!img1.data && !img2.data) {
+      this.showToast("Bạn chưa tải ảnh nào lên cả!"); 
+      return;
+    }
+
     if (!img1.data || !img2.data) {
-        const missingSlot = !img1.data ? "Ảnh 1" : "Ảnh 2";
-        this.showToast(`Bạn cần tải thêm [${missingSlot}] để ghép.`); // Thay alert
-        return;
+      const missingSlot = !img1.data ? "Ảnh 1" : "Ảnh 2";
+      this.showToast(`Bạn cần tải thêm [${missingSlot}] để ghép.`); 
+      return;
     }
 
     // --- NẾU ĐỦ 2 ẢNH TIẾN HÀNH GHÉP TIẾP ---
 
     this.toggleLoading(true);
-    await new Promise(r => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 400));
 
     try {
-        const c1 = this.getProcessedCanvas(1);
-        const c2 = this.getProcessedCanvas(2);
+      const c1 = this.getProcessedCanvas(1);
+      const c2 = this.getProcessedCanvas(2);
 
-        if (mode === "vertical") {
-            const targetWidth = 2000; 
-            const h1 = c1.height * (targetWidth / c1.width);
-            const h2 = c2.height * (targetWidth / c2.width);
+      if (mode === "vertical") {
+        const targetWidth = 2000;
+        const h1 = c1.height * (targetWidth / c1.width);
+        const h2 = c2.height * (targetWidth / c2.width);
 
-            this.canvas.width = targetWidth;
-            this.canvas.height = h1 + h2;
+        this.canvas.width = targetWidth;
+        this.canvas.height = h1 + h2;
 
-            this.ctx.fillStyle = "#ffffff";
-            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        this.ctx.fillStyle = "#ffffff";
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-            this.ctx.drawImage(c1, 0, 0, targetWidth, h1);
-            this.ctx.drawImage(c2, 0, h1, targetWidth, h2);
-        } else {
-            const targetHeight = 1500; 
-            const w1 = c1.width * (targetHeight / c1.height);
-            const w2 = c2.width * (targetHeight / c2.height);
+        this.ctx.drawImage(c1, 0, 0, targetWidth, h1);
+        this.ctx.drawImage(c2, 0, h1, targetWidth, h2);
+      } else {
+        const targetHeight = 1500;
+        const w1 = c1.width * (targetHeight / c1.height);
+        const w2 = c2.width * (targetHeight / c2.height);
 
-            this.canvas.width = w1 + w2;
-            this.canvas.height = targetHeight;
+        this.canvas.width = w1 + w2;
+        this.canvas.height = targetHeight;
 
-            this.ctx.fillStyle = "#ffffff";
-            this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        this.ctx.fillStyle = "#ffffff";
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-            this.ctx.drawImage(c1, 0, 0, w1, targetHeight);
-            this.ctx.drawImage(c2, w1, 0, w2, targetHeight);
-        }
+        this.ctx.drawImage(c1, 0, 0, w1, targetHeight);
+        this.ctx.drawImage(c2, w1, 0, w2, targetHeight);
+      }
 
-        this.resultWrapper.classList.remove("hidden");
-        // Cuộn xuống phần kết quả để người dùng thấy ngay
-        this.resultWrapper.scrollIntoView({ behavior: 'smooth' });
-
+      this.resultWrapper.classList.remove("hidden");
+      // Cuộn xuống phần kết quả để người dùng thấy ngay
+      this.resultWrapper.scrollIntoView({ behavior: "smooth" });
     } catch (err) {
-        console.error(err);
-        this.showToast("Có lỗi xảy ra trong quá trình xử lý ảnh. Vui lòng thử lại.");
+      console.error(err);
+      this.showToast(
+        "Có lỗi xảy ra trong quá trình xử lý ảnh. Vui lòng thử lại.",
+      );
     } finally {
-        this.toggleLoading(false);
+      this.toggleLoading(false);
     }
-}
+  }
 
   toggleLoading(status) {
     this.mergeBtn.disabled = status;
@@ -501,25 +579,26 @@ async merge() {
     btn.classList.remove("text-gray-500");
   }
 
-  showToast(message, type = 'error') {
-        const container = document.getElementById('toast-container');
-        if (!container) return; // Tránh lỗi nếu thiếu container
+  showToast(message, type = "error") {
+    const container = document.getElementById("toast-container");
+    if (!container) return; 
 
-        const toast = document.createElement('div');
-        const bgColor = type === 'error' ? 'bg-red-500' : 'bg-green-500';
-        const icon = type === 'error' ? 'ri-error-warning-line' : 'ri-checkbox-circle-line';
+    const toast = document.createElement("div");
+    const bgColor = type === "error" ? "bg-red-500" : "bg-green-500";
+    const icon =
+      type === "error" ? "ri-error-warning-line" : "ri-checkbox-circle-line";
 
-        toast.className = `${bgColor} text-white px-6 py-3 rounded-xl shadow-2xl flex items-center gap-3 transform translate-x-full transition-all duration-300 ease-out font-bold text-sm pointer-events-auto`;
-        toast.innerHTML = `<i class="${icon} text-lg"></i><span>${message}</span>`;
+    toast.className = `${bgColor} text-white px-6 py-3 rounded-xl shadow-2xl flex items-center gap-3 transform translate-x-full transition-all duration-300 ease-out font-bold text-sm pointer-events-auto`;
+    toast.innerHTML = `<i class="${icon} text-lg"></i><span>${message}</span>`;
 
-        container.appendChild(toast);
-        setTimeout(() => toast.classList.remove('translate-x-full'), 10);
+    container.appendChild(toast);
+    setTimeout(() => toast.classList.remove("translate-x-full"), 10);
 
-        setTimeout(() => {
-            toast.classList.add('opacity-0', 'scale-90', 'translate-x-full');
-            setTimeout(() => toast.remove(), 300);
-        }, 3000);
-    }
+    setTimeout(() => {
+      toast.classList.add("opacity-0", "scale-90", "translate-x-full");
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
