@@ -105,6 +105,152 @@ const draggableText = document.querySelector("#draggable-text");
 const textWrapper = document.querySelector("#text-wrapper");
 const text = document.querySelector("#text");
 
+document.getElementById("save-settings").addEventListener("click", async function () {
+  // Convert watermark image sang base64
+  let watermarkImgBase64 = "";
+  if (watermarkImg.src && !watermarkImg.src.startsWith("data:")) {
+    try {
+      const response = await fetch(watermarkImg.src);
+      const blob = await response.blob();
+      watermarkImgBase64 = await new Promise((res) => {
+        const reader = new FileReader();
+        reader.onload = () => res(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    } catch (err) {
+      console.error("Không convert được watermark image:", err);
+    }
+  } else if (watermarkImg.src.startsWith("data:")) {
+    watermarkImgBase64 = watermarkImg.src; // đã là base64 rồi
+  }
+
+  const settings = {
+    watermarkText: inputWatermark.value,
+    font: selectFont.value,
+    position: selectPosition.value,
+    fontSize: selectFontSize.value,
+    color: inputColor.value,
+    opacity: inputOpacity.value,
+    rotate: inputRotate.value,
+    size: imageSizeSlider.value,
+    fitWidth: fitWidthCheckbox.checked,
+    automaticWm: automaticWm.checked,
+    textRotateValue,
+    imgRotateValue,
+    imgOpacityValue,
+    textOpacityValue,
+    currentX,
+    currentY,
+    imgCurrentX,
+    imgCurrentY,
+    watermarkImgSrc: watermarkImgBase64,
+    watermarkImgWidth: watermarkImg.style.width || "",
+    watermarkImgHeight: watermarkImg.style.height || "",
+  };
+
+  const blob = new Blob([JSON.stringify(settings, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "watermark-settings.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+// Tải cài đặt
+document.getElementById("load-settings").addEventListener("change", function (e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function (ev) {
+    try {
+      const s = JSON.parse(ev.target.result);
+
+      // Text watermark
+      inputWatermark.value = s.watermarkText || "";
+      text.innerText = s.watermarkText || "";
+
+      // Font
+      selectFont.value = s.font || "Times New Roman";
+      text.style.fontFamily = s.font || "Times New Roman";
+
+      // Font size
+      selectFontSize.value = s.fontSize || "36";
+      text.style.fontSize = (s.fontSize || "36") + "px";
+
+      // Color
+      inputColor.value = s.color || "#000000";
+      inputTextColor.value = s.color || "#000000";
+      text.style.color = s.color || "#000000";
+
+      // Opacity
+      inputOpacity.value = s.opacity || "50";
+      inputTextOpacity.value = s.opacity || "50";
+      text.style.opacity = (s.opacity || 50) / 100;
+
+      // Rotate
+      inputRotate.value = s.rotate || "0";
+      inputTextRotate.value = s.rotate || "0";
+      textRotateValue = s.textRotateValue || 0;
+      imgRotateValue = s.imgRotateValue || 0;
+
+      // Opacity values
+      imgOpacityValue = s.imgOpacityValue || 100;
+      textOpacityValue = s.textOpacityValue || 100;
+
+      // Size slider
+      imageSizeSlider.value = s.size || "50";
+      imageTextSizeSlider.value = s.size || "50";
+
+      // Fit width
+      fitWidthCheckbox.checked = s.fitWidth || false;
+
+      // Auto wm
+      automaticWm.checked = s.automaticWm || false;
+
+      // Position text
+      selectPosition.value = s.position || "center";
+      currentX = s.currentX || 0;
+      currentY = s.currentY || 0;
+      xOffset = currentX;
+      yOffset = currentY;
+      setTranslate(currentX, currentY, draggableText);
+
+      // Position image watermark
+      imgCurrentX = s.imgCurrentX || 0;
+      imgCurrentY = s.imgCurrentY || 0;
+      imgOffsetX = imgCurrentX;
+      imgOffsetY = imgCurrentY;
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+
+      // Watermark image
+      if (s.watermarkImgSrc) {
+        watermarkImg.src = s.watermarkImgSrc;
+        watermarkImg.style.width = s.watermarkImgWidth || "";
+        watermarkImg.style.height = s.watermarkImgHeight || "";
+        watermarkImg.onload = () => {
+          resizeHandle.style.display = "block";
+          watermarkImg.style.opacity = imgOpacityValue / 100;
+          setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+        };
+      }
+
+      // Sync rotate cho watermark image
+      setTranslate(imgCurrentX, imgCurrentY, draggableImage);
+
+      alert("Đã tải cài đặt thành công!");
+
+    } catch (err) {
+      alert("File cài đặt không hợp lệ!");
+      console.error(err);
+    }
+  };
+  reader.readAsText(file);
+
+  // Reset input để có thể load lại cùng file
+  e.target.value = "";
+});
+
 // event listener section
 window.addEventListener("resize", () => {
   const wRatio = output.offsetWidth / img.width;
