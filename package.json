@@ -1,10 +1,10 @@
 {
   "private": true,
-  "name": "watermarkktp",
+  "name": "watermark",
   "description": "A simple tool to add watermark to KTP scan.",
   "author": "Sirilius Kevin",
   "license": "MIT",
-  "homepage": "https://watermarkktp.com",
+  "homepage": "https://eticket.hoimoigioibds.com.vn",
   "scripts": {
     "build": "npm run tailwind:prod && eleventy",
     "serve": "eleventy --serve",
@@ -39,6 +39,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sirilius/watermarkktp.git"
+    "url": "git+https://github.com/automationland/e_ticket_project.git"
   }
 }

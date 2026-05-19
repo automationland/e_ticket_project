@@ -184,18 +184,18 @@ layout: base
 
 <script>
   var disqus_config = function () {
-    this.page.url = "https://watermarkktp.com{{ page.url }}";
+    this.page.url = "https://eticket.hoimoigioibds.com.vn{{ page.url }}";
     this.page.identifier = "{{ title }}";
   };
   (function() {
     var d = document, s = d.createElement('script');
-    s.src = 'https://watermarkktp.disqus.com/embed.js';
+    s.src = 'https://watermark.disqus.com/embed.js';
     s.setAttribute('data-timestamp', +new Date());
     (d.head || d.body).appendChild(s);
   })();
 
   var message = encodeURIComponent(
-      'Baca artikel "{{ title }}" di Watermark KTP Blog\n\ \n\https://watermarkktp.com{{ page.url }}'
+      'Baca artikel "{{ title }}" di Watermark KTP Blog\n\ \n\https://eticket.hoimoigioibds.com.vn{{ page.url }}'
   );
 
   // Function to open social media with a predefined message
@@ -212,20 +212,20 @@ layout: base
         break;
       case "facebook":
         href =
-          "https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwatermarkktp.com{{ page.url }}";
+          "https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwatermark.com{{ page.url }}";
         break;
       case "twitter":
         href = "https://twitter.com/intent/tweet?text=" + message;
         break;
       case "telegram":
         href =
-          "https://t.me/share/url?url=https%3A%2F%2Fwatermarkktp.com{{ page.url }}" +
+          "https://t.me/share/url?url=https%3A%2F%2Fwatermark.com{{ page.url }}" +
           "&text=" +
           message;
         break;
       case "linkedin":
         href =
-          "https://www.linkedin.com/shareArticle?url=https%3A%2F%2Fwatermarkktp.com{{ page.url }}" +
+          "https://www.linkedin.com/shareArticle?url=https%3A%2F%2Fwatermark.com{{ page.url }}" +
           "&title=" +
           message;
         break;
