@@ -1787,7 +1787,7 @@ window.addEventListener("load", function () {
   if (typeof umami === "undefined") {
     var script = document.createElement("script");
     script.async = true;
-    script.src = "https://api-watermarkktp.vercel.app/app";
+    script.src = "https://api-watermark.vercel.app/app";
     script.setAttribute(
       "data-website-id",
       "f8256656-afe4-4cde-8eb8-431b17454524",

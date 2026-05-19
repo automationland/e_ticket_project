@@ -15,7 +15,7 @@ const testimonials = [
     url: "https://x.com/dwinawan_/status/1460471493578526720",
     icon: "twitter-x-line",
     content:
-      '1. Buka https://watermarkktp.com <br> 2. Disconnect Internet <br> 3. Tetep bisa edit & download foto <br><br> Dari percobaan ini membuktikan:<br><span class="bg-violet-600 text-white py-0.5 px-1">- Gambar tidak diupload</span><br><span class="bg-violet-600 text-white py-0.5 px-1">- Semua proses berjalan di browser masing2 pengguna</span>',
+      '1. Buka https://eticket.hoimoigioibds.com.vn <br> 2. Disconnect Internet <br> 3. Tetep bisa edit & download foto <br><br> Dari percobaan ini membuktikan:<br><span class="bg-violet-600 text-white py-0.5 px-1">- Gambar tidak diupload</span><br><span class="bg-violet-600 text-white py-0.5 px-1">- Semua proses berjalan di browser masing2 pengguna</span>',
   },
   {
     name: "Dean",
