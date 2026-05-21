@@ -4,6 +4,9 @@ let textValue = "";
 let reader = new FileReader();
 let fileName = "";
 
+let imageList = []; // [{file, src, name}]
+let activeImageIndex = 0;
+
 let active = false;
 let currentX = 0;
 let currentY = 0;
@@ -421,6 +424,8 @@ fitWidthCheckbox.addEventListener("change", function () {
   }
 });
 
+inputFile.setAttribute("multiple", true);
+
 inputFile2.addEventListener("change", function (e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -439,68 +444,85 @@ inputFile2.addEventListener("change", function (e) {
 
 // input file section
 inputFile.addEventListener("change", function (e) {
-  if (!validateImage(e.target.files[0])) {
-    return;
-  }
-  saveWatermarkState();
-  fileName = this.value.split("\\").pop();
-  inputFile.nextElementSibling.innerHTML = `<span id="file-name">${fileName}</span>`;
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
 
+  saveWatermarkState();
+  editable = true;
   dropBox.classList.add("hidden");
 
-  editable = true;
+  files.forEach((file) => {
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const src = ev.target.result;
+      imageList.push({ name: file.name, src });
+      renderThumbnails();
 
-  reader.readAsDataURL(e.target.files[0]);
-  reader.onload = function (e) {
-  const img = new Image();
-  img.src = e.target.result;
+      // Load ảnh đầu tiên tự động
+      if (imageList.length === 1) {
+        loadMainImageFromList(0);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
 
-  img.onload = function () {
-    imageElement.src = img.src;
-
-    // const containerWidth = output.offsetWidth;
-    // const containerHeight = 500;
-
-    // const imgWidth = img.width;
-    // const imgHeight = img.height;
-
-    // let scale;
-
- 
-    // if (fitImageMain.checked) {
-    //   // COVER (full khung)
-    //   scale = Math.max(
-    //     containerWidth / imgWidth,
-    //     containerHeight / imgHeight
-    //   );
-    // } else {
-    //   // CONTAIN (fit)
-    //   scale = Math.max(
-    //     containerWidth / imgWidth,
-    //     containerHeight / imgHeight
-    //   );
-    // }
-
-    // const displayWidth = imgWidth * scale;
-    // const displayHeight = imgHeight * scale;
-
-    // // canvasElement.style.width = containerWidth + "px";
-    // // canvasElement.style.height = containerHeight + "px";
-
-    // imageElement.style.width = displayWidth + "px";
-    // imageElement.style.height = displayHeight + "px";
-
- 
-    // const offsetX = (containerWidth - displayWidth) / 2;
-    // const offsetY = (containerHeight - displayHeight) / 2;
-
-    // imageElement.style.position = "absolute";
-    // imageElement.style.left = offsetX + "px";
-    // imageElement.style.top = offsetY + "px";
-  };
-};
+  // Update label
+  inputFile.nextElementSibling.innerHTML = `<span id="file-name">${files.length} ảnh</span>`;
 });
 
+function renderThumbnails() {
+  const bar = document.getElementById("thumbnail-bar");
+  bar.innerHTML = "";
+
+  imageList.forEach((item, i) => {
+    const wrapper = document.createElement("div");
+    wrapper.className = `relative cursor-pointer rounded-lg overflow-hidden border-2 ${i === activeImageIndex ? "border-blue-500" : "border-transparent"} hover:border-blue-300`;
+    wrapper.style.width = "80px";
+    wrapper.style.height = "60px";
+
+    const img = document.createElement("img");
+    img.src = item.src;
+    img.className = "w-full h-full object-cover";
+
+    // Nút xóa
+    const del = document.createElement("button");
+    del.innerHTML = "×";
+    del.className = "absolute top-0 right-0 bg-red-500 text-white text-xs w-4 h-4 flex items-center justify-center rounded-bl";
+    del.addEventListener("click", (e) => {
+      e.stopPropagation();
+      imageList.splice(i, 1);
+      if (activeImageIndex >= imageList.length) activeImageIndex = imageList.length - 1;
+      renderThumbnails();
+      if (imageList.length > 0) {
+        loadMainImageFromList(activeImageIndex);
+      } else {
+        // Xóa hết ảnh
+        imageElement.src = "";
+        dropBox.classList.remove("hidden");
+        editable = false;
+      }
+    });
+
+    wrapper.appendChild(img);
+    wrapper.appendChild(del);
+    wrapper.addEventListener("click", () => loadMainImageFromList(i));
+    bar.appendChild(wrapper);
+  });
+}
+
+function loadMainImageFromList(index) {
+  activeImageIndex = index;
+  const item = imageList[index];
+  fileName = item.name;
+
+  imageElement.onload = () => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      renderThumbnails(); // cập nhật border active
+    }));
+  };
+  imageElement.src = item.src;
+  editable = true;
+}
 
 
 inputFile2.addEventListener("change", function (e) {
@@ -749,44 +771,57 @@ resetButton.addEventListener("click", function () {
 });
 
 // download section
-downloadButton.addEventListener("click", function () {
-  if (!editable)
-    return alert("[0] Lỗi tải hình ảnh");
-  if (!img.src)
-  return alert("[1] Bạn chưa thêm ảnh nền");
-  else {
-    resizeHandle.style.display = "none";
-    textWrapper.classList.remove("outline");
-    rotateButton.classList.add("hidden");
-    //const scale = img.naturalWidth / imageElement.offsetWidth;
+downloadButton.addEventListener("click", async function () {
+  if (!editable) return alert("[0] Lỗi tải hình ảnh");
+  if (imageList.length === 0) return alert("[1] Bạn chưa thêm ảnh nền");
+
+  resizeHandle.style.display = "none";
+  textWrapper.classList.remove("outline");
+  rotateButton.classList.add("hidden");
+
+  for (let i = 0; i < imageList.length; i++) {
+    const item = imageList[i];
+
+    // Load từng ảnh vào canvas
+    await new Promise((res) => {
+      imageElement.onload = () => requestAnimationFrame(() => requestAnimationFrame(res));
+      imageElement.src = item.src;
+    });
+
     const w = Math.round(canvasElement.getBoundingClientRect().width);
     const h = Math.round(canvasElement.getBoundingClientRect().height);
-
     canvasElement.style.width = w + "px";
     canvasElement.style.height = h + "px";
-    const scale = img.naturalWidth / w;
-    html2canvas(canvasElement, {
-      scale: scale,
+
+    const scale = imageElement.naturalWidth / w;
+
+    const canvas = await html2canvas(canvasElement, {
+      scale,
       allowTaint: true,
+      useCORS: true,
       scrollX: -window.scrollX,
       scrollY: -window.scrollY,
       windowWidth: document.documentElement.offsetWidth,
       windowHeight: document.documentElement.offsetHeight,
-    }).then(function (canvas) {
-      resizeHandle.style.display = "block";
-      var anchorTag = document.createElement("a");
-      document.body.appendChild(anchorTag);
-      anchorTag.download = `${fileName.replace(/\.[^/.]+$/, "")}-watermark.png`;
-      anchorTag.href = canvas.toDataURL();
-      anchorTag.target = "_blank";
-      anchorTag.click();
     });
-    textWrapper.classList.add("outline");
-    rotateButton.classList.remove("hidden");
-    if (typeof umami !== "undefined") {
-      umami.track("watermark-download-button");
-    }
+
+    canvasElement.style.width = "";
+    canvasElement.style.height = "";
+
+    // Download từng ảnh
+    const a = document.createElement("a");
+    a.download = `${item.name.replace(/\.[^/.]+$/, "")}-watermark.png`;
+    a.href = canvas.toDataURL();
+    a.click();
+    await new Promise(res => setTimeout(res, 300));
   }
+
+  // Restore về ảnh đang active
+  imageElement.src = imageList[activeImageIndex].src;
+
+  resizeHandle.style.display = "block";
+  textWrapper.classList.add("outline");
+  rotateButton.classList.remove("hidden");
 });
 
 // draggable text event listener
