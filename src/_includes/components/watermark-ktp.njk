@@ -280,27 +280,26 @@
       </a>
     </div>
   </div>
-  <div
-    id="canvas-wrapper"
-    class="flex justify-center items-center relative w-full md:w-[800px]"
-  >
-    <div class="absolute w-full h-full p-4 flex draggable-file z-10 pointer-events-auto">
-      <input class="hidden" type="file" accept="image/*" />
-      <label
-        class="w-full flex flex-col justify-center items-center border-4 border-dashed border-gray-300 rounded-lg text-gray-400 font-medium text-xl cursor-pointer"
-        for="inputFile"
-      >
-        <i class="ri-image-add-line text-6xl"></i>
-        <span class="hidden sm:block">Image</span>
-      </label>
-    </div>
-    <div
-      id="output"
-      class="flex border border-gray-300 shadow rounded-xl w-full aspect-[800/550] overflow-hidden lg:w-[800px] touch-none"
+  <div id="canvas-wrapper" class="flex flex-col justify-center items-center relative w-full md:w-[800px]">
+  <div class="absolute w-full p-4 flex draggable-file z-10 pointer-events-auto" style="height: calc(100% - 80px)">
+    <input class="hidden" type="file" accept="image/*" multiple />
+    <label
+      class="w-full flex flex-col justify-center items-center border-4 border-dashed border-gray-300 rounded-lg text-gray-400 font-medium text-xl cursor-pointer"
+      for="inputFile"
     >
-      <div id="canvas" class="flex relative justify-center items-center w-full h-full">
-        <img id="image" class="absolute inset-0 w-full h-full object-cover object-center"/>
-        <div id="draggable-image" class="absolute">
+      <i class="ri-image-add-line text-6xl"></i>
+      <span class="hidden sm:block">Image (Click vào đây để thêm ảnh, có thể thêm được nhiều ảnh)</span>
+    </label>
+  </div>
+
+  <!-- Ảnh chính -->
+  <div
+    id="output"
+    class="flex border border-gray-300 shadow rounded-xl w-full aspect-[800/550] overflow-hidden lg:w-[800px] touch-none"
+  >
+    <div id="canvas" class="flex relative justify-center items-center w-full h-full">
+      <img id="image" class="absolute inset-0 w-full h-full object-cover object-center"/>
+      <div id="draggable-image" class="absolute">
         <img id="watermark-img" class="pointer-events-auto"/>
         <div id="resize-handle"></div>
       </div>
@@ -309,40 +308,35 @@
           <p id="text"></p>
         </div>
       </div>
-            <p
-              id="text"
-              class="text-center font-serif text-4xl opacity-50 select-none"
-            ></p>
-          </div>
-          <div
-            id="rotate-button"
-            class="absolute top-full mt-8 p-1 bg-white hover:bg-blue-500 rounded-full hidden group select-none"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewbox="0 0 24 24"
-              stroke-width="1.5"
-              stroke="currentColor"
-              id="rotateBtn-icon"
-              class="w-4 h-4 group-hover:text-white"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25
-                    8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-              />
-            </svg>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="absolute bottom-0 -mb-72 md:-mb-32 hidden md:block">
-      {% if page.url == "/" %} 
-      {% endif %}
+      <p class="text-center font-serif text-4xl opacity-50 select-none"></p>
     </div>
   </div>
+
+  <!-- Thumbnail bar nằm NGOÀI #output, ngay dưới -->
+  <div id="thumbnail-bar" class="flex gap-2 mt-3 flex-wrap w-full justify-start">
+  </div>
+
+  <div
+    id="rotate-button"
+    class="absolute top-full mt-8 p-1 bg-white hover:bg-blue-500 rounded-full hidden group select-none"
+  >
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewbox="0 0 24 24"
+      stroke-width="1.5"
+      stroke="currentColor"
+      id="rotateBtn-icon"
+      class="w-4 h-4 group-hover:text-white"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
+      />
+    </svg>
+  </div>
+</div>
 </div>
 
 <img id="bg" src="/img/bg-white.png" alt="Background white" class="hidden" />
